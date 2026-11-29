@@ -181,9 +181,8 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
             previous = trace.id();
             previousBasis = trace.basis().id();
         }
+        var retained = validateRetainedActions(history);
         if (!journal.events().isEmpty()) {
-            java.util.TreeMap<PerceptRef, MemoryTrace> retained = new java.util.TreeMap<>();
-            for (MemoryTrace trace : history) retained.put(trace.basis(), trace);
             for (var episode : journal.checkpoint().active()) checkBases(retained, episode);
             for (var event : journal.events()) {
                 checkBases(retained, event.episode());
@@ -197,6 +196,34 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
                 else MemoryTrace.checkReplacement(event.episode().anchor(target), witness);
             }
         }
+    }
+
+    private static java.util.TreeMap<PerceptRef, MemoryTrace> validateRetainedActions(List<MemoryTrace> history) {
+        java.util.TreeMap<PerceptRef, MemoryTrace> retained = new java.util.TreeMap<>();
+        java.util.TreeSet<PerceptRef> retired = new java.util.TreeSet<>();
+        for (MemoryTrace trace : history) {
+            Speech speech = trace.interpretation().presentedClaim().speech();
+            if (speech.target().isPresent()) {
+                PerceptRef target = speech.target().get();
+                MemoryTrace premise = retained.get(target);
+                if (premise != null) {
+                    if (premise.originalAssertion().isPresent()
+                            && premise.interpretation().perceivedSource().equals(trace.interpretation().perceivedSource())
+                            && retired.add(target)) {
+                        premise.checkRetirement(trace, trace);
+                    } else if (trace.replacementAssertion().isPresent()) {
+                        throw new IllegalArgumentException("replacement lacks a matching available target");
+                    }
+                }
+            }
+            retained.put(trace.basis(), trace);
+        }
+        for (MemoryTrace trace : history) {
+            var status = trace.interpretation().status();
+            if ((status == EpistemicStatus.PREMISE_WITHDRAWN || status == EpistemicStatus.MEMORY_RECONSOLIDATED)
+                    && !retired.contains(trace.basis())) throw new IllegalArgumentException("retired narrative premise lacks a cause");
+        }
+        return retained;
     }
 
     private static void checkBases(java.util.TreeMap<PerceptRef, MemoryTrace> retained, EpistemicJournal.Episode episode) {
