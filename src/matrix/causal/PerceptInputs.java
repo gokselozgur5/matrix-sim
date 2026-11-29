@@ -45,7 +45,7 @@ public final class PerceptInputs {
 
         /** Stable complete visible spelling; it contains no root audit field. */
         public String canonical() {
-            StringBuilder text = new StringBuilder("mind-input/3;");
+            StringBuilder text = new StringBuilder("mind-input/4;");
             number(text, tick);
             word(text, subject.key().value());
             number(text, receipts.size());
@@ -71,6 +71,7 @@ public final class PerceptInputs {
                 if (speech.replacement().isPresent()) {
                     word(text, speech.replacement().get().key().value());
                 }
+                context(text, receipt.context());
             }
             return text.toString();
         }
@@ -170,7 +171,7 @@ public final class PerceptInputs {
                     visible.presentedClaim(),
                     visible.perceivedSource(),
                     visible.uncertaintyBasisPoints(),
-                    visible.fidelity());
+                    visible.fidelity(), visible.context());
             receipts.add(allocated);
             audits.add(new CausalRecord.ReceiptAudit(
                     allocated, provisionalAudit.delivery()));
@@ -211,6 +212,7 @@ public final class PerceptInputs {
         }
         if (order == 0) order = left.presentedClaim().relation().compareTo(right.presentedClaim().relation());
         if (order == 0) order = left.presentedClaim().speech().compareTo(right.presentedClaim().speech());
+        if (order == 0) order = left.context().compareTo(right.context());
         return order;
     }
 
@@ -288,6 +290,33 @@ public final class PerceptInputs {
             unique.add(receipt);
         }
         return List.copyOf(unique);
+    }
+
+    private static void principal(StringBuilder text, CausalRecord.Principal principal) {
+        word(text, principal.kind().name());
+        word(text, principal.key().value());
+    }
+
+    private static void context(StringBuilder text, PresentedContext context) {
+        word(text, context.kind().name());
+        if (context instanceof PresentedContext.Notice notice) {
+            word(text, notice.addressee().key().value());
+            principal(text, notice.workplace());
+            principal(text, notice.place());
+            number(text, notice.slot());
+        } else if (context instanceof PresentedContext.Ack ack) {
+            word(text, ack.notice().subject().key().value());
+            word(text, ack.notice().id().canonical());
+        } else if (context instanceof PresentedContext.Help help) {
+            principal(text, help.giver());
+            principal(text, help.receiver());
+        } else if (context instanceof PresentedContext.Presence presence) {
+            word(text, presence.addressee().key().value());
+            principal(text, presence.place());
+            number(text, presence.slot());
+        } else if (context instanceof PresentedContext.Clock clock) {
+            number(text, clock.reading());
+        }
     }
 
     private static void word(StringBuilder target, String value) {

@@ -27,8 +27,12 @@ public final class PerceptReceipts {
      * The claim says what was presented, never whether it was true or believed.
      */
     public record Presentation(CausalId.Percept id, int uncertaintyBasisPoints,
-                               CausalRecord.PresentedClaim presentedClaim) {
+                               CausalRecord.PresentedClaim presentedClaim, PresentedContext context) {
+        public Presentation(CausalId.Percept id, int uncertaintyBasisPoints, CausalRecord.PresentedClaim presentedClaim) {
+            this(id, uncertaintyBasisPoints, presentedClaim, PresentedContext.NONE);
+        }
         public Presentation {
+            Objects.requireNonNull(context, "visible context").checkClaim(presentedClaim);
             Objects.requireNonNull(id, "visible percept id");
             Objects.requireNonNull(presentedClaim, "visible presented claim");
             if (uncertaintyBasisPoints < 0 || uncertaintyBasisPoints > 10_000) {
@@ -81,7 +85,7 @@ public final class PerceptReceipts {
                 visible.presentedClaim(),
                 attempt.declaredSource(),
                 visible.uncertaintyBasisPoints(),
-                attempt.fidelity());
+                attempt.fidelity(), visible.context());
         return Optional.of(new CausalRecord.ReceiptAudit(receipt, attempt));
     }
 

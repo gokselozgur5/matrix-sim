@@ -549,9 +549,16 @@ public sealed interface CausalRecord permits CausalRecord.TruthEntry,
     record PerceptReceipt(CausalId.Percept id, Subject subject, Channel channel,
                           Payload content, PresentedClaim presentedClaim,
                           Principal perceivedSource,
-                          int uncertaintyBasisPoints, Fidelity fidelity)
+                          int uncertaintyBasisPoints, Fidelity fidelity, PresentedContext context)
             implements CausalRecord, Comparable<PerceptReceipt> {
+        public PerceptReceipt(CausalId.Percept id, Subject subject, Channel channel, Payload content,
+                              PresentedClaim presentedClaim, Principal perceivedSource,
+                              int uncertaintyBasisPoints, Fidelity fidelity) {
+            this(id, subject, channel, content, presentedClaim, perceivedSource,
+                    uncertaintyBasisPoints, fidelity, PresentedContext.NONE);
+        }
         public PerceptReceipt {
+            Objects.requireNonNull(context, "visible context").checkClaim(presentedClaim);
             Objects.requireNonNull(id, "percept id");
             Objects.requireNonNull(subject, "percept subject");
             Objects.requireNonNull(channel, "percept channel");
@@ -604,6 +611,7 @@ public sealed interface CausalRecord permits CausalRecord.TruthEntry,
             }
             if (order == 0) order = presentedClaim.relation().compareTo(other.presentedClaim.relation());
             if (order == 0) order = presentedClaim.speech().compareTo(other.presentedClaim.speech());
+            if (order == 0) order = context.compareTo(other.context);
             return order;
         }
     }
