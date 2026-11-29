@@ -302,6 +302,10 @@ public final class WitnessedIntents {
 
     public static void main(String[] args) {
         matrix.Streams.utf8();
+        if (args.length != 0) {
+            System.err.println("FATAL unknown argument: " + args[0]);
+            System.exit(Probes.Outcome.REFUSED.code());
+        }
         day();
         rolesAndRestore();
         hiddenTwins();
