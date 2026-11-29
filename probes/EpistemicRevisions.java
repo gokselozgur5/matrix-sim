@@ -39,6 +39,28 @@ public final class EpistemicRevisions {
         cases++;
     }
 
+    private static MindState noise(MindState state, int count) {
+        for (int i = 0; i < count; i++) state = step(state, PresentedClaim.legacyUnclassified());
+        return state;
+    }
+
+    private static void pressure() {
+        var a = step(birth(), say("door", "a"));
+        var last = noise(a, 63);
+        var open = step(last, say("door", "b"), PresentedClaim.legacyUnclassified());
+        check(open.journal().active().size() == 1 && open.journal().active().get(0).earlier().basis().equals(ref(1, 0)),
+                "about-to-be-evicted anchor remains available");
+        check(step(last, PresentedClaim.legacyUnclassified(), say("door", "b")).journal().active().isEmpty(),
+                "prior receipt in the same batch can evict before OPEN");
+        var forgotten = noise(open, 65);
+        check(forgotten.journal().equals(open.journal()), "carried episode survives entire narrative eviction");
+        var withdrawn = step(forgotten, revise(ref(1, 0), null));
+        check(withdrawn.journal().active().isEmpty() && withdrawn.history().stream().noneMatch(t -> t.basis().equals(ref(1, 0))),
+                "carried withdrawal lands without resurrecting its target");
+        check(step(birth(), PresentedClaim.structured("door", "a"), say("door", "b"),
+                PresentedClaim.legacyUnclassified()).journal().events().isEmpty(), "opaque difference and legacy stay narrative");
+    }
+
     private static void revisionCases() {
         var state = step(birth(), say("door", "a"), say("door", "b"), say("door", "c"));
         check(state.journal().active().size() == 3, "one claim has three independent pairs");
@@ -77,6 +99,7 @@ public final class EpistemicRevisions {
         check(step(state, say("door", "a")).journal().equals(state.journal()), "repeat retains original anchors");
         check(step(state) == state, "empty input is the exact prior value");
         revisionCases();
+        pressure();
         Probes.leave("VERDICT EPISTEMIC_REVISIONS_HELD cases=" + cases, true);
     }
 }
