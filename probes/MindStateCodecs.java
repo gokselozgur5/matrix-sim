@@ -13,7 +13,7 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
-/** Exact V3 value-codec keeper for #1768; this is not a whole-world restore claim. */
+/** Exact V4 value-codec keeper for #1768; this is not a whole-world restore claim. */
 public final class MindStateCodecs {
     private static int cases, roundtripFail, refusalFail, futureFail, sourceFail, sourceRed;
 
@@ -72,8 +72,8 @@ public final class MindStateCodecs {
         byte[] independent = frame(base);
         MindState decoded = MindState.fromCanonicalBytes(independent);
         checkRoundtrip(Arrays.equals(independent, decoded.canonicalBytes()),
-                "independent-full-v3-reencode");
-        checkRoundtrip(decoded.equals(base.state()), "independent-full-v3-value");
+                "independent-full-v4-reencode");
+        checkRoundtrip(decoded.equals(base.state()), "independent-full-v4-value");
 
         twin(base.withSubject("human-other"), "subject");
         twin(base.withRevision(2), "revision");
@@ -102,8 +102,8 @@ public final class MindStateCodecs {
         byte[] valid = frame(base);
         refused("null", () -> MindState.fromCanonicalBytes(null));
         refused("empty", () -> MindState.fromCanonicalBytes(new byte[0]));
-        byte[] old = valid.clone(); putInt(old, 0, 2); refused("schema-old", () -> decode(old));
-        byte[] future = valid.clone(); putInt(future, 0, 4); refused("schema-future", () -> decode(future));
+        byte[] old = valid.clone(); putInt(old, 0, 3); refused("schema-old", () -> decode(old));
+        byte[] future = valid.clone(); putInt(future, 0, 5); refused("schema-future", () -> decode(future));
         refused("trailing", () -> decode(Arrays.copyOf(valid, valid.length + 1)));
         for (int cut : new int[]{1, 4, 8, valid.length - 1}) {
             refused("truncated-" + cut, () -> decode(Arrays.copyOf(valid, cut)));
@@ -812,12 +812,12 @@ public final class MindStateCodecs {
     private static byte[] frame(Frame f) { return frame(List.of(f)); }
     private static byte[] frame(List<Frame> frames) {
         Frame h=frames.get(0); ByteArrayOutputStream out=new ByteArrayOutputStream();
-        putInt(out,3); putWord(out,h.subject); putLong(out,h.revision); putInt(out,frames.size());
-        for(Frame f:frames) writeTrace(out,f,null,null,null); return out.toByteArray();
+        putInt(out,4); putWord(out,h.subject); putLong(out,h.revision); putInt(out,frames.size());
+        for(Frame f:frames) writeTrace(out,f,null,null,null); return MindStates.emptyJournalFrame(out);
     }
     private static byte[] frame(Frame f, String channel, String claimClass, String claimKey) {
-        ByteArrayOutputStream out=new ByteArrayOutputStream(); putInt(out,3); putWord(out,f.subject);
-        putLong(out,f.revision); putInt(out,1); writeTrace(out,f,channel,claimClass,claimKey); return out.toByteArray();
+        ByteArrayOutputStream out=new ByteArrayOutputStream(); putInt(out,4); putWord(out,f.subject);
+        putLong(out,f.revision); putInt(out,1); writeTrace(out,f,channel,claimClass,claimKey); return MindStates.emptyJournalFrame(out);
     }
     private static void writeTrace(ByteArrayOutputStream out, Frame f, String channel,
             String claimClass, String claimKey) {
@@ -829,6 +829,7 @@ public final class MindStateCodecs {
         putWord(out,claimClass==null?f.claim.claimClass().name():claimClass);
         putWord(out,claimKey==null?f.claim.claim().key().value():claimKey);
         putWord(out,f.claim.position().key().value());
+        putWord(out, "UNSPECIFIED"); putWord(out, "ASSERT"); putInt(out, 0);
     }
     private static void putWord(ByteArrayOutputStream out,String v){byte[] b=v.getBytes(StandardCharsets.UTF_8);putInt(out,b.length);out.writeBytes(b);}
     private static void putInt(ByteArrayOutputStream out,int v){out.write(v>>>24);out.write(v>>>16);out.write(v>>>8);out.write(v);}

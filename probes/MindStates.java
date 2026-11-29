@@ -73,7 +73,7 @@ public final class MindStates {
         canonical(!Arrays.equals(new MindState(s, 1, List.of(a)).canonicalBytes(),
                 new MindState(s, 1, List.of(changedFidelity)).canonicalBytes()), "fidelity-covered");
         canonical(Arrays.equals(new MindState(s, 1, List.of(a)).canonicalBytes(),
-                independentV3(s, a)), "independent-complete-v3-frame");
+                independentV4(s, a)), "independent-complete-v4-frame");
         canonical(!Arrays.equals(genesis.canonicalBytes(), MindState.initial(new CausalRecord.Subject("human-8")).canonicalBytes()), "subject-covered");
 
         refused(() -> new MindState(s, -1, List.of()), "negative-revision");
@@ -144,7 +144,7 @@ public final class MindStates {
         catch (IllegalStateException expected) { canonical(true, "digest-refuses-duplicate-id"); }
 
         roster(MindState.class.isRecord() && java.lang.reflect.Modifier.isFinal(MindState.class.getModifiers()), "state-final-record");
-        roster(MindState.class.getRecordComponents().length == 3, "state-components");
+        roster(MindState.class.getRecordComponents().length == 5, "state-components");
         List<java.lang.reflect.Method> decodeDoors = Arrays.stream(MindState.class.getDeclaredMethods())
                 .filter(method -> method.getName().equals("fromCanonicalBytes"))
                 .toList();
@@ -154,7 +154,7 @@ public final class MindStates {
                 && decodeDoors.get(0).getReturnType() == MindState.class
                 && Arrays.equals(decodeDoors.get(0).getParameterTypes(),
                         new Class<?>[]{byte[].class}),
-                "exact-v3-decoder-door");
+                "exact-v4-decoder-door");
         Set<String> humanApi = new TreeSet<>();
         for (java.lang.reflect.Method method : Human.class.getDeclaredMethods()) {
             if (java.lang.reflect.Modifier.isPublic(method.getModifiers())) {
@@ -203,9 +203,9 @@ public final class MindStates {
                                 "fixture.memory", "presented")));
     }
     private static CausalRecord.Subject otherSubject() { return new CausalRecord.Subject("human-999"); }
-    private static byte[] independentV3(CausalRecord.Subject subject, MindState.MemoryTrace trace) {
+    private static byte[] independentV4(CausalRecord.Subject subject, MindState.MemoryTrace trace) {
         java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
-        putInt(out, 3); putWord(out, subject.key().value()); putLong(out, 1); putInt(out, 1);
+        putInt(out, 4); putWord(out, subject.key().value()); putLong(out, 1); putInt(out, 1);
         putWord(out, trace.id().subject().key().value()); putLong(out, trace.id().revision());
         putInt(out, trace.id().sequence()); putWord(out, trace.basis().subject().key().value());
         putLong(out, trace.basis().id().tick()); putInt(out, trace.basis().id().sequence());
@@ -218,6 +218,15 @@ public final class MindStates {
         putWord(out, value.presentedClaim().claimClass().name());
         putWord(out, value.presentedClaim().claim().key().value());
         putWord(out, value.presentedClaim().position().key().value());
+        putWord(out, "UNSPECIFIED"); putWord(out, "ASSERT"); putInt(out, 0);
+        return emptyJournalFrame(out);
+    }
+
+    static byte[] emptyJournalFrame(java.io.ByteArrayOutputStream out) {
+        putInt(out, 1); putWord(out, "NONE"); putInt(out, 0);
+        out.writeBytes(java.util.HexFormat.of().parseHex(
+                "f8687d8dc368ba30d52fb285369b56b9b81460255d400f1c454a6b9498a0f6d7"));
+        putInt(out, 0); putInt(out, 0);
         return out.toByteArray();
     }
     private static void putWord(java.io.ByteArrayOutputStream out, String value) {
