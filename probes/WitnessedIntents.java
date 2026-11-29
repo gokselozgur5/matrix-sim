@@ -101,11 +101,50 @@ public final class WitnessedIntents {
         }
     }
 
+    private static void clockDisputes() {
+        var prior = MotivatedGoals.step(MotivatedGoals.day(6), MotivatedGoals.notice(7));
+        prior = MotivatedGoals.step(prior, MotivatedGoals.ack(7));
+        for (String replacement : new String[]{null, "different"}) {
+            var action = MotivatedGoals.revision(MotivatedGoals.SELF, MotivatedGoals.ref(9), replacement);
+            var sameSource = new MotivatedGoals.Seen(action.speaker(), Channel.INTERNAL, action.claim(), action.context());
+            var cue = input(9, clock(6), sameSource);
+            check(cue.receipts().get(0).context() instanceof Clock, "revision follows clock");
+            var result = IssuedIntent.step(prior, cue);
+            check(result.proposal().isEmpty() && result.mind().motivation().clock().orElseThrow().basis()
+                    .equals(MotivatedGoals.ref(9)), "disputed clock advances historical horizon only");
+            var repeat = IssuedIntent.step(result.mind(), input(10, clock(6)));
+            check(repeat.proposal().isEmpty(), "equal clock cannot retry a disputed departure");
+            check(IssuedIntent.step(repeat.mind(), input(11, clock(7))).proposal().isPresent(), "later slot still issues");
+        }
+        var speaker = new Principal(PrincipalKind.HUMAN, "zzz");
+        var mismatch = MotivatedGoals.revision(speaker, MotivatedGoals.ref(9), null);
+        var foreign = new MotivatedGoals.Seen(speaker, Channel.INTERNAL, mismatch.claim(), mismatch.context());
+        check(IssuedIntent.step(prior, input(9, clock(6), foreign)).proposal().isPresent(), "foreign dispute");
+    }
+
+    private static void ambiguity() {
+        var prior = MotivatedGoals.day(6);
+        var assurance = MotivatedGoals.appeal(Kind.MANAGE_UNAIDED);
+        var old = assurance.claim();
+        var another = new PresentedClaim(old.claimClass(), old.claim(), new ClaimPosition("c"), old.relation(), old.speech());
+        var two = MotivatedGoals.step(prior, new MotivatedGoals.Seen(assurance.speaker(),
+                assurance.channel(), another, assurance.context()));
+        var heard = MotivatedGoals.step(two, REQUEST);
+        check(heard.goalOptions().goals().stream().filter(g -> g.key().need() instanceof GoalOptions.AnswerRequest)
+                .count() == 2, "one request opens two eligible episodes");
+        check(IssuedIntent.step(heard, input(9, clock(6))).proposal().isEmpty(), "same request and destination defer");
+        var later = MotivatedGoals.step(prior, MotivatedGoals.notice(6));
+        var tied = MotivatedGoals.step(later, REQUEST, MotivatedGoals.ack(7));
+        check(IssuedIntent.step(tied, input(9, clock(6))).proposal().isEmpty(), "equal acquisition revision");
+    }
+
     public static void main(String[] args) {
         matrix.Streams.utf8();
         day();
         rolesAndRestore();
         hiddenTwins();
+        clockDisputes();
+        ambiguity();
         Probes.leave("VERDICT WITNESSED_INTENTS_HELD cases=" + cases + " cases_none=0", cases > 0);
     }
 }
