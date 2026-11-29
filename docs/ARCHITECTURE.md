@@ -309,7 +309,10 @@ each appointment at a competing place and every ACK predates the opening revisio
 Two eligible episodes defer even when one request opened both. The choice cites
 the clock, selected goal and the basis of every displaced reservation.
 
-A phase returns each subject's revised mind and any issued intent. The proposal
+A phase returns each subject's revised mind and any issued intent. The prior in
+an input pair and the post-mind in a result row are immutable, in-flight values.
+The ownership fence checks those exact fields and rejects a stored phase cache.
+The Human owns the persistent mind slot. The proposal
 projection orders residents by tick, subject and local sequence. Neutral intent
 terms describe the act. Recovering an issued proposal from bytes requires the
 same decision from the current prior and allocated input. World validation and
