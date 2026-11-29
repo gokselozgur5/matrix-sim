@@ -1,8 +1,12 @@
 import matrix.Simulation;
 
+import java.io.IOException;
 import java.lang.management.GarbageCollectorMXBean;
 import java.lang.management.ManagementFactory;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.regex.Pattern;
 
 /**
  * Probe: what does the hot path actually allocate?
@@ -142,7 +146,7 @@ public final class AllocMeter {
     /** A median further than this above its own floor, in percent, is still on the ramp (#979). */
     static final int STEADY_SETTLE_PCT = 5;
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws IOException, InterruptedException {
         matrix.Streams.utf8();
         if (args.length > 0 && "--selfcheck".equals(args[0])) {
             selfcheck();
@@ -291,7 +295,7 @@ public final class AllocMeter {
     }
 
     /**
-     * Both sides of all three bounds, executed with no universe at all.
+     * Both sides of all three bounds and the live cascade reporting contract.
      *
      * <p>A guard that never fails is indistinguishable from a guard that
      * cannot — and at today's figures (365-425 B/tick against 32 KB, 0
@@ -302,10 +306,10 @@ public final class AllocMeter {
      * line. The settle band beside them is nearly as rare — twenty-four
      * repeats settle every seed and scale measured, bar one run in twenty on
      * the JIT tail (#979) — so it is driven here too, at the band and one
-     * percent past it. Six cases, no {@code Simulation}, no seed,
-     * milliseconds.
+     * percent past it. The cascade cases run the real command in fresh JVMs
+     * and compare with the overflow independently reported by SeedAtlas.
      */
-    private static void selfcheck() {
+    private static void selfcheck() throws IOException, InterruptedException {
         boolean ok = true;
         ok &= verdictCase("at_both_bounds", "-",
                 breaches(STEADY_BUDGET_BYTES_PER_TICK, GC_BUDGET_PER_ARC));
@@ -317,10 +321,35 @@ public final class AllocMeter {
                 breaches(STEADY_BUDGET_BYTES_PER_TICK + 1, GC_BUDGET_PER_ARC + 1));
         ok &= verdictCase("settled_at_band", "yes", settled(105, 100) ? "yes" : "no");
         ok &= verdictCase("unsettled_over_band", "no", settled(106, 100) ? "yes" : "no");
+        ok &= verdictCase("quiet_omits_cascade", "yes", reportedCascade(1) ? "yes" : "no");
+        ok &= verdictCase("cascade_includes_overflow", "yes", reportedCascade(42) ? "yes" : "no");
         System.out.println("SELFCHECK steady_budget=" + STEADY_BUDGET_BYTES_PER_TICK
                 + " gc_budget=" + GC_BUDGET_PER_ARC
                 + " settle_band_pct=" + STEADY_SETTLE_PCT + " cases=" + casesRun);
         Probes.leave(ok ? "SELFCHECK VERDICT GUARD_FIRES" : "SELFCHECK VERDICT GUARD_DEAD", ok);
+    }
+
+    private static boolean reportedCascade(long seed) throws IOException, InterruptedException {
+        var oracle = SeedAtlas.census(seed, 6_000);
+        var java = Path.of(System.getProperty("java.home"), "bin", "java");
+        var process = new ProcessBuilder(java.toString(), "-cp", System.getProperty("java.class.path"),
+                "AllocMeter", Long.toString(seed)).redirectError(ProcessBuilder.Redirect.INHERIT).start();
+        String output = new String(process.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        int exit = process.waitFor();
+        if (!(exit == 0 && output.contains("VERDICT ALLOC_IN_BUDGET")
+                || exit == 1 && output.contains("VERDICT ALLOC_OVER_BUDGET over="))) {
+            return false;
+        }
+        long reports = Pattern.compile("\\bcascade_bytes_per_tick=").matcher(output).results().count();
+        if (seed == 1) {
+            return oracle.overflow() < 0 && reports == 0;
+        }
+        var window = Pattern.compile("window_cascade=(\\d+)-(\\d+) basis=state\\b").matcher(output);
+        return oracle.overflow() >= 0 && reports == 1
+                && Pattern.compile("\\bcascade_bytes_per_tick=\\d+\\b").matcher(output).find()
+                && window.find()
+                && Long.parseLong(window.group(1)) <= oracle.overflow()
+                && oracle.overflow() <= Long.parseLong(window.group(2));
     }
 
     /** One case of the comparison, printed as a fact whether it holds or not. */
