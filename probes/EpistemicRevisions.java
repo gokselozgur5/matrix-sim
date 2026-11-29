@@ -24,11 +24,15 @@ public final class EpistemicRevisions {
     }
 
     private static MindState deliver(MindState prior, Principal source, PresentedClaim... claims) {
+        return deliver(prior, source, new Payload("visible"), claims);
+    }
+
+    private static MindState deliver(MindState prior, Principal source, Payload payload, PresentedClaim... claims) {
         long tick = prior.revision() + 1;
         ArrayList<PerceptReceipt> receipts = new ArrayList<>();
         for (PresentedClaim claim : claims) {
             receipts.add(new PerceptReceipt(new Percept(tick, receipts.size()), SUBJECT, Channel.TEXT,
-                    new Payload("visible"), claim, source, 333, Fidelity.PARTIAL));
+                    payload, claim, source, 333, Fidelity.PARTIAL));
         }
         return MindReducer.reduce(prior, new MindInput(tick, SUBJECT, receipts));
     }
@@ -66,6 +70,31 @@ public final class EpistemicRevisions {
         return state;
     }
 
+    private static void boundedBytes() {
+        var large = new Payload("\u0800".repeat(4096));
+        var state = birth();
+        int steady = 0;
+        for (int cycle = 0; cycle < 132; cycle++) {
+            state = deliver(state, SOURCE, large, say("repeated", "a"), say("repeated", "b"));
+            state = deliver(state, SOURCE, large, revise(ref(state.revision(), 0), null));
+            if (cycle == 67) steady = state.canonicalBytes().length;
+        }
+        byte[] bytes = state.canonicalBytes();
+        check(bytes.length == steady && bytes.length < 8_000_000
+                && Arrays.equals(bytes, MindState.fromCanonicalBytes(bytes).canonicalBytes()), "maximum payload lineage reaches bounded size");
+    }
+
+    private static void commitment(MindState full, MindState folded) throws Exception {
+        var open = step(birth(), say("cycle-0", "a"), say("cycle-0", "b"));
+        int plainBytes = new MindState(SUBJECT, open.revision(), open.history()).canonicalBytes().length;
+        byte[] firstEvent = Arrays.copyOfRange(open.canonicalBytes(), plainBytes, open.canonicalBytes().length);
+        var hash = java.security.MessageDigest.getInstance("SHA-256");
+        hash.update("matrix-sim/epistemic-prefix/1/fold".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        hash.update(HexFormat.of().parseHex(full.journal().checkpoint().commitment()));
+        check(HexFormat.of().formatHex(hash.digest(firstEvent)).equals(folded.journal().checkpoint().commitment()),
+                "commitment binds exact oldest event bytes");
+    }
+
     private static void framesAndOrdering() {
         var empty = birth().canonicalBytes();
         for (int offset : new int[]{empty.length - 8, empty.length - 4}) {
@@ -94,12 +123,13 @@ public final class EpistemicRevisions {
         refused(() -> new EpistemicJournal(repeated.journal().checkpoint(), events), "closed identity with fresh, chronological bases");
     }
 
-    private static void compact() {
+    private static void compact() throws Exception {
         var full = cycles(64);
         var suffix = full.journal().events();
         check(suffix.size() == 128 && full.journal().active().isEmpty(), "128 events before first fold");
         var next = step(full, say("next", "a"), say("next", "b"));
         var journal = next.journal();
+        commitment(full, next);
         var first = suffix.get(0);
         check(journal.events().size() == 128 && journal.events().get(0).equals(suffix.get(1))
                 && journal.checkpoint().lastFolded().get().equals(first.id())
@@ -196,7 +226,7 @@ public final class EpistemicRevisions {
         check(step(toC, revise(ref(2, 0), null)).journal().active().isEmpty(), "replacement can itself be retired");
     }
 
-    private static void contract() {
+    private static void contract() throws Exception {
         check(PresentedClaims.visibleRevisionContract(), "visible grammar and hidden audit twins");
         var state = step(birth(), say("door", "a"), say("door", "a"), say("door", "b"));
         var only = state.journal().active().get(0);
@@ -208,6 +238,7 @@ public final class EpistemicRevisions {
         capacity(birth());
         compact();
         framesAndOrdering();
+        boundedBytes();
     }
 
     private static void mutant(String source, String old, String replacement, String failure) throws Exception {
@@ -266,7 +297,7 @@ public final class EpistemicRevisions {
         String journal = "realworld/EpistemicJournal";
         mutant(journal, "int MAX_ACTIVE = 32", "int MAX_ACTIVE = 33", "32 plus one retains");
         mutant(journal, "int MAX_EVENTS = 128", "int MAX_EVENTS = 129", "129 folds the oldest OPEN");
-        mutant(journal, "commitPrefix(folded.commitment(), oldest)", "folded.commitment()", "129 folds the oldest OPEN");
+        mutant(journal, "commitPrefix(folded.commitment(), oldest)", "folded.commitment()", "commitment binds exact oldest event bytes");
         mutant(journal, "if (!event.episode().equals(active.remove(key)))", "if (active.remove(key) != null && false)",
                 "missing OPEN");
         mutant(journal, "previous != null && previous.compareTo(id) >= 0\n                    || id.sequence() != (previous != null && previous.revision() == id.revision()\n                    ? Math.addExact(previous.sequence(), 1) : 0)",
