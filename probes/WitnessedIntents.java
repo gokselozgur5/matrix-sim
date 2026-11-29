@@ -42,9 +42,46 @@ public final class WitnessedIntents {
         check(help.packet().target().equals(MotivatedGoals.HOME) && help.packet().displaced().size() == 1, "detour");
     }
 
+    private static void rolesAndRestore() {
+        var prior = MotivatedGoals.step(MotivatedGoals.day(6), REQUEST);
+        var cue = input(8, clock(6));
+        var phase = IntentPhase.batch(8, List.of(new IntentPhase.Transition(prior, cue)));
+        var intent = phase.proposals().get(0);
+        var packet = intent.packet();
+        var help = (IntentPurpose.Assistance) packet.purpose();
+        var displaced = packet.displaced().get(0).appointment();
+        var refs = packet.occurrences().stream().map(o -> o.percept().id().tick()).toList();
+        check(refs.equals(List.of(2L, 3L, 4L, 5L, 6L, 7L, 8L)), "exact seven occurrences");
+        check(help.basis().equals(List.of(4, 5, 2, 3)) && help.reservation() == help.request(), "help roles and cost");
+        check(displaced.basis().equals(List.of(0, 1)) && displaced.reservation() == displaced.notice(), "agreement roles and cost");
+        check(packet.clock() == 6 && packet.slot() == 6 && help.openingRevision() == 7, "clock and opening");
+        check(packet.terms().actor().equals(SUBJECT) && packet.terms().requestedAct().value().equals("travel_to"),
+                "neutral route terms");
+        byte[] encoded = intent.canonicalBytes();
+        check(IntentPacketCodec.decode(encoded).equals(packet), "exact wire roundtrip");
+        var restored = IssuedIntent.restoreIssued(encoded, MindState.fromCanonicalBytes(prior.canonicalBytes()), cue);
+        check(Arrays.equals(restored.canonicalBytes(), encoded), "contextual restore on recovered mind");
+        var observed = phase.rows().get(0).mind();
+        byte[] before = observed.canonicalBytes();
+        packet.terms().toString();
+        intent.canonicalBytes()[0]++;
+        prior.goalOptions();
+        check(Arrays.equals(before, observed.canonicalBytes()) && observed.goalOptions().goals().size() == 2,
+                "observer preserves mind and both alternatives");
+        check(IssuedIntent.step(observed, input(9, clock(6))).proposal().isEmpty(), "equal reading cannot issue again");
+        refused(() -> IssuedIntent.restoreIssued(encoded, observed, input(9, clock(6))), "stale decision");
+    }
+
+    private static void refused(Runnable attempt, String reason) {
+        try { attempt.run(); }
+        catch (IllegalArgumentException expected) { check(true, reason); return; }
+        check(false, reason);
+    }
+
     public static void main(String[] args) {
         matrix.Streams.utf8();
         day();
+        rolesAndRestore();
         Probes.leave("VERDICT WITNESSED_INTENTS_HELD cases=" + cases + " cases_none=0", cases > 0);
     }
 }
