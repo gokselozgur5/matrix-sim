@@ -208,6 +208,34 @@ public final class WitnessedIntents {
         refused(() -> new IntentPhase.Transition(a.prior(), b.input()), "foreign input");
     }
 
+    private static IntentPacket resized(IntentPacket original, List<IntentPacket.Occurrence> table,
+                                        int clock, IntentPurpose purpose, List<IntentPacket.Displaced> displaced) {
+        return new IntentPacket(original.actor(), original.id(), original.choice(), original.revision(),
+                original.stateCommitment(), original.slot(), original.target(), table, clock, purpose, displaced);
+    }
+
+    private static void forgedPossibilities() {
+        var prior = MotivatedGoals.step(MotivatedGoals.day(6), REQUEST);
+        var cue = input(8, clock(6));
+        var chosen = IssuedIntent.step(prior, cue).proposal().orElseThrow().packet();
+        var table = chosen.occurrences();
+        var commute = new IntentPacket(SUBJECT, chosen.id(), chosen.choice(), chosen.revision(), chosen.stateCommitment(),
+                6, MotivatedGoals.OFFICE, List.of(table.get(0), table.get(1), table.get(6)), 2,
+                new IntentPurpose.Appointment(0, 1), List.of());
+        byte[] forged = IntentPacketCodec.encode(commute);
+        check(IntentPacketCodec.decode(forged).equals(commute), "well-shaped alternative for a genuinely reachable goal");
+        refused(() -> IssuedIntent.restoreIssued(forged, prior, cue), "reachable alternative cannot choose itself");
+        var h = (IntentPurpose.Assistance) chosen.purpose();
+        var swapped = new IntentPurpose.Assistance(h.openingRevision(), h.openingSequence(), h.request(),
+                h.assurance(), h.firstHelp(), h.secondHelp());
+        var wrong = resized(chosen, table, chosen.clock(), swapped, chosen.displaced());
+        refused(() -> IssuedIntent.restoreIssued(IntentPacketCodec.encode(wrong), prior, cue), "swapped role citations");
+        var retired = MotivatedGoals.step(prior, MotivatedGoals.revision(MotivatedGoals.FRIEND, MotivatedGoals.ref(7), null));
+        var changed = IssuedIntent.step(retired, input(9, clock(6)));
+        check(changed.proposal().orElseThrow().packet().purpose() instanceof IntentPurpose.Appointment, "withdrawn request");
+        refused(() -> IssuedIntent.restoreIssued(IntentPacketCodec.encode(chosen), retired, input(9, clock(6))), "retired basis");
+    }
+
     public static void main(String[] args) {
         matrix.Streams.utf8();
         day();
@@ -218,6 +246,7 @@ public final class WitnessedIntents {
         convergence();
         provisionalActs();
         scopedOrder();
+        forgedPossibilities();
         Probes.leave("VERDICT WITNESSED_INTENTS_HELD cases=" + cases + " cases_none=0", cases > 0);
     }
 }
