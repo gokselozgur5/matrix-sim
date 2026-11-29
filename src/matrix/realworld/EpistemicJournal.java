@@ -115,8 +115,11 @@ public record EpistemicJournal(Checkpoint checkpoint, List<Event> events) {
         }
 
         static Relation between(MemoryTrace earlier, MemoryTrace current) {
-            var left = earlier.assertion().orElseThrow(() -> new IllegalArgumentException("missing earlier assertion"));
-            var right = current.assertion().orElseThrow(() -> new IllegalArgumentException("missing current assertion"));
+            var earlierAssertion = earlier.assertion();
+            var currentAssertion = current.assertion();
+            if (earlierAssertion.isEmpty() || currentAssertion.isEmpty()) throw new IllegalArgumentException("missing opening assertion");
+            var left = earlierAssertion.get();
+            var right = currentAssertion.get();
             if (!left.claim().equals(right.claim()) || left.relation() != RelationMode.EXCLUSIVE_ALTERNATIVES
                     || right.relation() != RelationMode.EXCLUSIVE_ALTERNATIVES) {
                 throw new IllegalArgumentException("unrelated presentations");
@@ -165,7 +168,8 @@ public record EpistemicJournal(Checkpoint checkpoint, List<Event> events) {
             } else {
                 MemoryTrace cause = revision.get();
                 var speech = cause.interpretation().presentedClaim().speech();
-                var target = speech.target().orElseThrow(() -> new IllegalArgumentException("uncited revision"));
+                if (speech.target().isEmpty()) throw new IllegalArgumentException("uncited revision");
+                var target = speech.target().get();
                 MemoryTrace anchor = episode.anchor(target);
                 if (anchor == null || id.compareTo(episode.opened()) <= 0
                         || cause.id().revision() != id.revision()
