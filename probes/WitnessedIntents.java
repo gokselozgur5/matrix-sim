@@ -317,6 +317,6 @@ public final class WitnessedIntents {
         forgedPossibilities();
         maximumFrame();
         competition();
-        Probes.leave("VERDICT WITNESSED_INTENTS_HELD cases=" + cases + " cases_none=0", cases > 0);
+        Probes.leave("VERDICT WITNESSED_INTENTS_HELD cases=" + cases + " cases_none=" + (cases == 0 ? 1 : 0), cases > 0);
     }
 }

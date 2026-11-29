@@ -234,6 +234,6 @@ public final class IntentCustody {
         caller("return IntentPhase.batch(i.tick(),List.of(raw));", false);
         caller("return IntentPhase.batch(i.tick(),List.of(p));", false);
         caller("return new CausalRecord.IntentProposal(null,null,null,null,null,null,null,null);", false);
-        Probes.leave("VERDICT INTENT_CUSTODY_HELD cases=" + cases + " cases_none=0", cases > 0);
+        Probes.leave("VERDICT INTENT_CUSTODY_HELD cases=" + cases + " cases_none=" + (cases == 0 ? 1 : 0), cases > 0);
     }
 }
