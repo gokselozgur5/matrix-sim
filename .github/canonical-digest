@@ -1,6 +1,6 @@
 # The canonical digest — the seal's one home in the tree.
 #
-# sealed: 2026-11-29 #1697 D-067
+# sealed: 2026-11-29 #1698 mind-owned motivation
 #
 # The date this value was set, so "how long has this world stood" is a READ and not a
 # walk of the log. Forty units landed in one night against this sha and nothing in the
@@ -53,4 +53,4 @@
 #
 #     git log --format=%B | grep '^Declared digest move:'
 
-ba627638bde425d98345acbd90defc481800bf595e3eaab6922aba8172fc557b  Seed 42, 6,000 ticks. Each persistent Human now contributes the V4 policy, overflow, checkpoint commitment and journal to the world digest under D-067 (#1697).
+f5bd9820c45c4bd11006c574305ec93b61d29636b79c1fc0ec8b2f67e5d8b41b  Seed 42, 6,000 ticks. Each persistent Human seals the V5 motivation policy, optional clock, acquired rows and capacity disposition (#1698).
