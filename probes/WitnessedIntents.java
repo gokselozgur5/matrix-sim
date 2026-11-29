@@ -61,6 +61,8 @@ public final class WitnessedIntents {
         check(IntentPacketCodec.decode(encoded).equals(packet), "exact wire roundtrip");
         var restored = IssuedIntent.restoreIssued(encoded, MindState.fromCanonicalBytes(prior.canonicalBytes()), cue);
         check(Arrays.equals(restored.canonicalBytes(), encoded), "contextual restore on recovered mind");
+        check(intent.equals(restored) && intent.hashCode() == restored.hashCode()
+                && List.of(intent).equals(List.of(restored)), "issued proposal value equality on replay");
         var observed = phase.rows().get(0).mind();
         byte[] before = observed.canonicalBytes();
         packet.terms().toString();
