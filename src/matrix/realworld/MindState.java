@@ -185,6 +185,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
             previous = trace.id();
             previousBasis = trace.basis().id();
         }
+        EpistemicRevision.checkGenesis(revision, history, overflow, journal);
         var retained = validateRetainedActions(history);
         if (!journal.events().isEmpty()) {
             TreeMap<PerceptRef, MemoryTrace> copies = new TreeMap<>(retained);
