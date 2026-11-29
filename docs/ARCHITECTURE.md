@@ -291,7 +291,10 @@ A request for in-person help additionally requires an active D-067 episode
 whose original anchors are the speaker's assurance followed by the request
 for the same recipient, place and slot. A commute and a detour can both
 remain reachable. Each cites the presence it reserves and any competing
-presence at a different site in the same slot. Intent belongs to #1699.
+presence at a different site in the same slot. The complete input spells
+`mind-input/4`. MindState V5 seals the visible context on every trace, the
+acquired register, perceived clock basis and its separate capacity disposition.
+The same restored mind derives the same alternatives. Intent belongs to #1699.
 
 ## Sequence — jack-in and the death rule
 

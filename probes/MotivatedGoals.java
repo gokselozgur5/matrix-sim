@@ -262,14 +262,18 @@ public final class MotivatedGoals {
     }
 
     public static void main(String[] args) {
-        if (args.length != 0) throw new IllegalArgumentException("this probe takes no arguments");
+        matrix.Streams.utf8();
+        if (args.length != 0) {
+            System.err.println("FATAL unknown argument: " + args[0]);
+            System.exit(Probes.Outcome.REFUSED.code());
+        }
         ordinaryDay();
         acquisitions();
         expiryAndCapacity();
         carriedChronology();
         situatedBoundaries();
         boundariesAndCopies();
-        Probes.leave("VERDICT MOTIVATED_GOALS_HELD cases=" + cases, cases > 0);
+        Probes.leave("VERDICT MOTIVATED_GOALS_HELD cases=" + cases + " cases_none=" + (cases == 0 ? 1 : 0), cases > 0);
     }
 
     private MotivatedGoals() {}
