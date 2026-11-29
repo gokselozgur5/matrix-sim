@@ -188,6 +188,7 @@ public final class EpistemicRevisions {
         var toB = step(ab, revise(ref(1, 0), "b"));
         check(toB.journal().active().isEmpty() && toB.journal().events().size() == 2, "A-to-B closes only");
         var toC = step(ab, revise(ref(1, 0), "c"));
+        check(toC.journal().active().size() == 1, "A-to-C opens fresh B/C");
         var bc = toC.journal().active().get(0);
         check(toC.history().get(0).interpretation().status() == MindState.EpistemicStatus.MEMORY_RECONSOLIDATED
                 && bc.relation().equals(new EpistemicJournal.Relation(new ClaimKey("door"), new ClaimPosition("b"), new ClaimPosition("c")))
@@ -220,8 +221,14 @@ public final class EpistemicRevisions {
             Path edited = dir.resolve(original.getFileName());
             Files.writeString(edited, production.replace(old, replacement));
             String cp = System.getProperty("java.class.path");
-            int built = javax.tools.ToolProvider.getSystemJavaCompiler().run(null, null, null,
-                    "--release", "17", "-encoding", "UTF-8", "-cp", cp, "-d", dir.toString(), edited.toString());
+            var compile = new ArrayList<>(List.of("--release", "17", "-encoding", "UTF-8", "-cp", cp,
+                    "-d", dir.toString(), edited.toString()));
+            if (source.equals("realworld/EpistemicJournal")) {
+                // javac inlines the numeric bounds into both consumers.
+                compile.add(original.resolveSibling("EpistemicRevision.java").toString());
+                compile.add(original.resolveSibling("EpistemicCodec.java").toString());
+            }
+            int built = javax.tools.ToolProvider.getSystemJavaCompiler().run(null, null, null, compile.toArray(String[]::new));
             if (built != 0) throw new AssertionError("mutant did not compile: " + old);
             Process child = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
                     "-cp", dir + java.io.File.pathSeparator + cp, "EpistemicRevisions", "--contract")
@@ -246,6 +253,29 @@ public final class EpistemicRevisions {
         mutant(revision, "if (cited == null) {", "if (cited == null && history.isEmpty()) {", "carried withdrawal");
         mutant(revision, "return new MemoryTrace(current.id(), current.basis(), current.interpretation(), Optional.of(replacement));",
                 "return current;", "A-to-C opens fresh B/C");
+        mutant(revision, "if (index >= 0) history.set", "if (index > 0) history.set", "retirement excludes future opens");
+        mutant(revision, "!cited.interpretation().perceivedSource().equals(current.interpretation().perceivedSource())",
+                "false", "revision cannot settle this episode");
+        mutant(revision, "events.add(close);", "if (episode.opened().sequence() != 0) events.add(close);", "exactly two closes");
+        mutant(revision, "if (candidates.size() > EpistemicJournal.MAX_ACTIVE - active.size()) {",
+                "if (candidates.size() == 2 && active.size() == 31) candidates.pollLastEntry(); if (candidates.size() > EpistemicJournal.MAX_ACTIVE - active.size()) {",
+                "31 plus two refuses the whole new set");
+        mutant(revision, "PerceptRef target = speech.target().orElseThrow();",
+                "if (active.size() == 32 && speech.act() == Act.RECALL_CORRECTION) return current; PerceptRef target = speech.target().orElseThrow();",
+                "blocked replacement preserves its CLOSE");
+        String journal = "realworld/EpistemicJournal";
+        mutant(journal, "int MAX_ACTIVE = 32", "int MAX_ACTIVE = 33", "32 plus one retains");
+        mutant(journal, "int MAX_EVENTS = 128", "int MAX_EVENTS = 129", "129 folds the oldest OPEN");
+        mutant(journal, "commitPrefix(folded.commitment(), oldest)", "folded.commitment()", "129 folds the oldest OPEN");
+        mutant(journal, "if (!event.episode().equals(active.remove(key)))", "if (active.remove(key) != null && false)",
+                "missing OPEN");
+        mutant(journal, "previous != null && previous.compareTo(id) >= 0\n                    || id.sequence() != (previous != null && previous.revision() == id.revision()\n                    ? Math.addExact(previous.sequence(), 1) : 0)",
+                "previous != null && id.revision() < previous.revision()", "closed identity with fresh");
+        mutant("causal/PerceptReceipts", "visible.presentedClaim(),",
+                "new CausalRecord.PresentedClaim(visible.presentedClaim().claimClass(), new CausalRecord.ClaimKey(attempt.actualSource().key()), visible.presentedClaim().position(), visible.presentedClaim().relation(), visible.presentedClaim().speech()),",
+                "visible grammar and hidden audit twins");
+        mutant("causal/PerceptInputs", "left.presentedClaim().speech().compareTo(right.presentedClaim().speech())",
+                "0", "visible grammar and hidden audit twins");
     }
 
     public static void main(String[] args) throws Exception {
