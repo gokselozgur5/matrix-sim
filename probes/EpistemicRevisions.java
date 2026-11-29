@@ -3,6 +3,8 @@ import matrix.causal.CausalRecord.*;
 import matrix.causal.PerceptInputs.MindInput;
 import matrix.realworld.*;
 import java.util.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 public final class EpistemicRevisions {
     private static final Subject SUBJECT = new Subject("resident");
@@ -207,6 +209,45 @@ public final class EpistemicRevisions {
         framesAndOrdering();
     }
 
+    private static void mutant(String source, String old, String replacement, String failure) throws Exception {
+        Path original = Path.of("src/matrix/" + source + ".java");
+        String production = Files.readString(original);
+        if (production.indexOf(old) < 0 || production.indexOf(old) != production.lastIndexOf(old)) {
+            throw new AssertionError("ambiguous mutation in " + source + ": " + old);
+        }
+        Path dir = Files.createTempDirectory("epistemic-mutant-");
+        try {
+            Path edited = dir.resolve(original.getFileName());
+            Files.writeString(edited, production.replace(old, replacement));
+            String cp = System.getProperty("java.class.path");
+            int built = javax.tools.ToolProvider.getSystemJavaCompiler().run(null, null, null,
+                    "--release", "17", "-encoding", "UTF-8", "-cp", cp, "-d", dir.toString(), edited.toString());
+            if (built != 0) throw new AssertionError("mutant did not compile: " + old);
+            Process child = new ProcessBuilder(Path.of(System.getProperty("java.home"), "bin", "java").toString(),
+                    "-cp", dir + java.io.File.pathSeparator + cp, "EpistemicRevisions", "--contract")
+                    .redirectErrorStream(true).start();
+            String output = new String(child.getInputStream().readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
+            if (child.waitFor() == 0 || !output.contains(failure)) {
+                throw new AssertionError("mutant escaped " + failure + ": " + output);
+            }
+            System.out.println("EPISTEMIC_MUTANT_RED " + failure);
+        } finally {
+            try (var paths = Files.walk(dir)) {
+                for (Path path : paths.sorted(Comparator.reverseOrder()).toList()) Files.delete(path);
+            }
+        }
+    }
+
+    private static void mutations() throws Exception {
+        String revision = "realworld/EpistemicRevision";
+        mutant(revision, "candidates.put(key, earlier)", "candidates.putIfAbsent(key, earlier)", "newest same-input anchor");
+        mutant(revision, "MemoryTrace interpreted = open(revise(current));", "if (history.size() == MindState.MAX_HISTORY_V1) history.remove(0); MemoryTrace interpreted = open(revise(current));",
+                "about-to-be-evicted anchor");
+        mutant(revision, "if (cited == null) {", "if (cited == null && history.isEmpty()) {", "carried withdrawal");
+        mutant(revision, "return new MemoryTrace(current.id(), current.basis(), current.interpretation(), Optional.of(replacement));",
+                "return current;", "A-to-C opens fresh B/C");
+    }
+
     public static void main(String[] args) throws Exception {
         matrix.Streams.utf8();
         if (args.length != 0 && !(args.length == 1 && args[0].equals("--contract"))) {
@@ -214,6 +255,7 @@ public final class EpistemicRevisions {
             System.exit(Probes.Outcome.REFUSED.code());
         }
         contract();
+        if (args.length == 0) mutations();
         Probes.leave("VERDICT EPISTEMIC_REVISIONS_HELD cases=" + cases, true);
     }
 }
