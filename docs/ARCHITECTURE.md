@@ -267,7 +267,7 @@ exclusive alternatives. The pure reducer chooses the newest available
 opposing assertion before appending each receipt. An OPEN carries both bases.
 A source-matched withdrawal or correction retires its exact target and closes
 every episode anchored to it. A correction then attempts its replacement
-against the surviving assertions. Each input may retain 32 active episodes.
+against the surviving assertions. One mind may carry at most 32 active episodes.
 A whole candidate set that exceeds the remaining capacity leaves its receipt
 marked `CAPACITY_BLOCKED`. The 128-event journal folds older events into a
 checkpoint and a SHA-256 prefix commitment. MindState V4 snapshots preserve
