@@ -220,6 +220,47 @@ public final class MotivatedGoals {
                 && observed.equals(right.goalOptions()), "observer and hidden-source independence");
     }
 
+    private static int lastWord(byte[] frame, String text) {
+        byte[] needle = text.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        for (int offset = frame.length - needle.length; offset >= 4; offset--) {
+            if (java.nio.ByteBuffer.wrap(frame, offset - 4, 4).getInt() == needle.length
+                    && Arrays.equals(frame, offset, offset + needle.length, needle, 0, needle.length)) return offset;
+        }
+        throw new AssertionError("missing framed word " + text);
+    }
+
+    private static void corruptSite(MindState state, String label) {
+        byte[] bytes = state.canonicalBytes();
+        bytes[lastWord(bytes, HOME.key().value())] = 'x';
+        refused(() -> MindState.fromCanonicalBytes(bytes), label);
+    }
+
+    private static void boundariesAndCopies() {
+        var delivered = step(day(6), appeal(PresentedContext.Kind.REQUEST_PRESENCE));
+        corruptSite(delivered, "same percept has different typed site in narrative and OPEN");
+        var closed = noise(step(delivered, revision(FRIEND, ref(7), null)), 65);
+        corruptSite(closed, "typed site differs between surviving OPEN and CLOSE copies after eviction");
+        refused(() -> new Notice(SUBJECT, WORK, HOME, Long.MAX_VALUE), "unrepresentable end of opportunity");
+        refused(() -> new Help(SELF, SELF), "help requires two people");
+        refused(() -> new Clock(-1), "negative perceived clock");
+        refused(() -> new matrix.causal.PerceptReceipts.Presentation(new Percept(1, 0), 0,
+                PresentedClaim.legacyUnclassified(), new Clock(4)), "legacy presentation cannot declare motivation context");
+
+        var x = project(1, 0, notice(6), WORK, false).orElseThrow();
+        var y = project(1, 1, notice(8), WORK, false).orElseThrow();
+        var xy = matrix.causal.PerceptInputs.allocate(1, SUBJECT, List.of(x, y)).input();
+        var yx = matrix.causal.PerceptInputs.allocate(1, SUBJECT, List.of(y, x)).input();
+        check(xy.equals(yx) && xy.canonical().equals(yx.canonical())
+                && ((Notice) xy.receipts().get(0).context()).slot() == 6, "canonical context-only allocation order");
+        var conflict = project(1, 0, notice(8), WORK, false).orElseThrow();
+        refused(() -> new matrix.causal.PerceptInputs.MindInput(1, SUBJECT, List.of(x.receipt(), conflict.receipt())),
+                "same identity with different context is a conflict");
+        var forged = delivered.canonicalBytes();
+        int motivation = lastWord(forged, "NONE");
+        java.nio.ByteBuffer.wrap(forged, motivation - 4, 4).putInt(Integer.MAX_VALUE);
+        refused(() -> MindState.fromCanonicalBytes(forged), "hostile motivation disposition length");
+    }
+
     public static void main(String[] args) {
         if (args.length != 0) throw new IllegalArgumentException("this probe takes no arguments");
         ordinaryDay();
@@ -227,6 +268,7 @@ public final class MotivatedGoals {
         expiryAndCapacity();
         carriedChronology();
         situatedBoundaries();
+        boundariesAndCopies();
         Probes.leave("VERDICT MOTIVATED_GOALS_HELD cases=" + cases, cases > 0);
     }
 
