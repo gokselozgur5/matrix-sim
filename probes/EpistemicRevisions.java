@@ -88,8 +88,8 @@ public final class EpistemicRevisions {
 
     private static void commitment(MindState full, MindState folded) throws Exception {
         var open = step(birth(), say("cycle-0", "a"), say("cycle-0", "b"));
-        int plainBytes = new MindState(SUBJECT, open.revision(), open.history()).canonicalBytes().length;
-        byte[] firstEvent = Arrays.copyOfRange(open.canonicalBytes(), plainBytes, open.canonicalBytes().length);
+        byte[] frame = open.canonicalBytes();
+        byte[] firstEvent = Arrays.copyOfRange(frame, frame.length - eventBytes(open.journal().events().get(0)), frame.length);
         var hash = java.security.MessageDigest.getInstance("SHA-256");
         hash.update("matrix-sim/epistemic-prefix/1/fold".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
         hash.update(HexFormat.of().parseHex(full.journal().checkpoint().commitment()));
@@ -105,6 +105,15 @@ public final class EpistemicRevisions {
     private static int eventBytes(EpistemicJournal.Event event) {
         int bytes = 4 + 12 + traceBytes(event.episode().earlier()) + traceBytes(event.episode().current());
         return event.revision().isEmpty() ? bytes : bytes + 12 + traceBytes(event.revision().get());
+    }
+
+    private static void genesisEvidence() {
+        var ab = step(birth(), say("door", "a"), say("door", "b"));
+        refused(() -> new MindState(SUBJECT, ab.revision(), ab.history()), "complete genesis evidence requires its OPEN");
+        var raw = step(birth(), revise(ref(0, 0), "a"));
+        var trace = raw.history().get(0);
+        refused(() -> new MindState(SUBJECT, raw.revision(), List.of(new MindState.MemoryTrace(trace.id(),
+                trace.basis(), trace.interpretation(), Optional.of(say("bank", "a"))))), "complete genesis refutes absent target");
     }
 
     private static void impossibleTarget() {
@@ -359,6 +368,7 @@ public final class EpistemicRevisions {
         siblingClosures();
         carriedCopies();
         impossibleTarget();
+        genesisEvidence();
         boundedBytes();
     }
 
