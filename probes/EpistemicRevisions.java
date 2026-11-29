@@ -44,6 +44,36 @@ public final class EpistemicRevisions {
         return state;
     }
 
+    private static MindState pairs(MindState state, int count) {
+        for (int i = 0; i < count; i++) state = step(state, say("pair-" + i, "a"), say("pair-" + i, "b"));
+        return state;
+    }
+
+    private static void capacity(MindState start) {
+        var full = pairs(start, 32);
+        var one = step(full, say("new", "a"), say("new", "b"));
+        check(one.journal().equals(full.journal()) && one.overflow() == MindState.Overflow.CAPACITY_BLOCKED
+                && one.history().get(63).interpretation().status() == MindState.EpistemicStatus.CAPACITY_BLOCKED,
+                "32 plus one retains every original episode and records refusal");
+        var partial = pairs(start, 30);
+        var setup = step(partial, say("door", "a"), say("door", "b"));
+        var two = step(setup, say("door", "c"));
+        check(two.journal().equals(setup.journal()) && two.overflow() == MindState.Overflow.CAPACITY_BLOCKED,
+                "31 plus two refuses the whole new set");
+        var with31 = pairs(start, 31);
+        long tick = with31.revision() + 1;
+        var ab = step(with31, say("door", "a"), say("door", "b"), say("door", "a"));
+        var blocked = step(ab, revise(ref(tick, 0), "c"));
+        var events = blocked.journal().events();
+        var close = events.get(events.size() - 1);
+        check(blocked.journal().active().size() == 31 && close.revision().isPresent()
+                && close.episode().earlier().basis().equals(ref(tick, 0))
+                && blocked.overflow() == MindState.Overflow.CAPACITY_BLOCKED
+                && blocked.history().stream().anyMatch(t -> t.basis().equals(ref(tick, 0))
+                        && t.interpretation().status() == MindState.EpistemicStatus.MEMORY_RECONSOLIDATED),
+                "blocked replacement preserves its CLOSE and exact retirement");
+    }
+
     private static void pressure() {
         var a = step(birth(), say("door", "a"));
         var last = noise(a, 63);
@@ -100,6 +130,7 @@ public final class EpistemicRevisions {
         check(step(state) == state, "empty input is the exact prior value");
         revisionCases();
         pressure();
+        capacity(birth());
         Probes.leave("VERDICT EPISTEMIC_REVISIONS_HELD cases=" + cases, true);
     }
 }
