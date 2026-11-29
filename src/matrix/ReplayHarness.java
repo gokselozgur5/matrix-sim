@@ -538,12 +538,7 @@ public final class ReplayHarness {
                     if (config == null) {
                         refuse("genesis without a config fingerprint at line " + (n + 1));
                     }
-                    if (ChronosLine.has(line, "commandAddressing")) {
-                        if (!ChronosLine.COMMAND_ADDRESSING.equals(ChronosLine.string(line, "commandAddressing"))) {
-                            refuse("unknown commandAddressing at line " + (n + 1));
-                        }
-                        effectTicks = true;
-                    }
+                    effectTicks = ChronosLine.has(line, "commandAddressing");
                 }
                 case "command" -> {
                     String cmd = ChronosLine.string(line, "cmd");
