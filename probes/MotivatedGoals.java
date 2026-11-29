@@ -184,12 +184,49 @@ public final class MotivatedGoals {
                 "old acquired memories cannot cite perceptions after later retained narrative");
     }
 
+    private static void situatedBoundaries() {
+        Seen assurance = appeal(PresentedContext.Kind.MANAGE_UNAIDED);
+        Seen request = appeal(PresentedContext.Kind.REQUEST_PRESENCE);
+        var unfamiliar = step(step(birth(), assurance), request);
+        check(unfamiliar.goalOptions().needs().size() == 1 && unfamiliar.goalOptions().goals().isEmpty(),
+                "request need is independent of reciprocity");
+        var thirdParty = new Seen(FRIEND, Channel.TEXT, assurance.claim, PresentedContext.NONE);
+        var generic = step(step(day(6), new Seen(FRIEND, Channel.TEXT, request.claim, PresentedContext.NONE)), thirdParty);
+        check(step(generic, request).goalOptions().goals().size() == 1, "generic RETAIN cannot acquire typed opening anchors");
+        var stranger = new Principal(PrincipalKind.HUMAN, "other-person");
+        check(step(day(6), new Seen(stranger, Channel.TEXT, request.claim, request.context)).goalOptions().goals().size() == 1,
+                "unrelated speaker cannot qualify");
+        var wrong = new Presence(PresentedContext.Kind.REQUEST_PRESENCE, new Subject("other"), HOME, 6);
+        check(step(day(6), seen(FRIEND, wrong)).goalOptions().goals().size() == 1, "overheard request");
+        var corrected = step(step(day(6), request), revision(FRIEND, ref(7), "another"));
+        check(corrected.goalOptions().goals().size() == 1 && !corrected.journal().active().isEmpty(),
+                "correction-only OPEN cannot inherit the retired request");
+        var external = new Seen(SELF, Channel.TEXT, ack(1).claim, ack(1).context);
+        check(step(step(birth(), notice(6)), external).motivation().rows().isEmpty(), "self spelling cannot supply private channel");
+        var prior = day(6);
+        var actualA = new Principal(PrincipalKind.MACHINE, "actual-a");
+        var actualB = new Principal(PrincipalKind.MACHINE, "actual-b");
+        var a = project(7, 0, request, actualA, false).orElseThrow();
+        var b = project(7, 0, request, actualB, false).orElseThrow();
+        var ia = matrix.causal.PerceptInputs.allocate(7, SUBJECT, List.of(a)).input();
+        var ib = matrix.causal.PerceptInputs.allocate(7, SUBJECT, List.of(b)).input();
+        check(!a.delivery().equals(b.delivery()) && ia.canonical().equals(ib.canonical()), "hidden-source twins at ingress");
+        var left = MindReducer.reduce(prior, ia);
+        byte[] beforeObservation = left.canonicalBytes();
+        var observed = left.goalOptions();
+        left.motivation().toString();
+        var right = MindReducer.reduce(prior, ib);
+        check(Arrays.equals(beforeObservation, left.canonicalBytes()) && Arrays.equals(beforeObservation, right.canonicalBytes())
+                && observed.equals(right.goalOptions()), "observer and hidden-source independence");
+    }
+
     public static void main(String[] args) {
         if (args.length != 0) throw new IllegalArgumentException("this probe takes no arguments");
         ordinaryDay();
         acquisitions();
         expiryAndCapacity();
         carriedChronology();
+        situatedBoundaries();
         Probes.leave("VERDICT MOTIVATED_GOALS_HELD cases=" + cases, cases > 0);
     }
 
