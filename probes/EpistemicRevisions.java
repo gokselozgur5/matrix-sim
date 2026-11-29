@@ -107,6 +107,19 @@ public final class EpistemicRevisions {
         return event.revision().isEmpty() ? bytes : bytes + 12 + traceBytes(event.revision().get());
     }
 
+    private static void retiredBeforeOpen() {
+        var first = noise(birth(), 65);
+        var a = step(first, say("door", "a"));
+        var withdrawn = step(a, revise(ref(a.revision(), 0), null));
+        var later = step(withdrawn, say("door", "b"));
+        var identity = new EpistemicJournal.EventId(later.revision(), 0);
+        var forged = new EpistemicJournal.Episode(identity, a.history().get(63), later.history().get(63));
+        var journal = new EpistemicJournal(later.journal().checkpoint(),
+                List.of(new EpistemicJournal.Event(identity, forged, Optional.empty())));
+        refused(() -> new MindState(SUBJECT, later.revision(), later.history(), later.overflow(), journal),
+                "OPEN uses a premise already withdrawn before its opposite arrived");
+    }
+
     private static void genesisEvidence() {
         var ab = step(birth(), say("door", "a"), say("door", "b"));
         refused(() -> new MindState(SUBJECT, ab.revision(), ab.history()), "complete genesis evidence requires its OPEN");
@@ -369,6 +382,7 @@ public final class EpistemicRevisions {
         carriedCopies();
         impossibleTarget();
         genesisEvidence();
+        retiredBeforeOpen();
         boundedBytes();
     }
 
