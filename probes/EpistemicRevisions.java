@@ -62,8 +62,9 @@ public final class EpistemicRevisions {
         throw new AssertionError(name);
     }
 
-    private static MindState cycles(int count) {
-        var state = birth();
+    private static MindState cycles(int count) { return cycles(birth(), count); }
+
+    private static MindState cycles(MindState state, int count) {
         for (int i = 0; i < count; i++) {
             state = step(state, say("cycle-" + i, "a"), say("cycle-" + i, "b"));
             state = step(state, revise(ref(state.revision(), 0), null));
@@ -217,6 +218,11 @@ public final class EpistemicRevisions {
         refused(() -> new EpistemicJournal(repeated.journal().checkpoint(), events), "closed identity with fresh, chronological bases");
     }
 
+    private static MindState balancedPrefix(String firstClaim) {
+        var state = step(birth(), say(firstClaim, "a"), say(firstClaim, "b"));
+        return cycles(step(state, revise(ref(1, 0), null)), 64);
+    }
+
     private static void compact() throws Exception {
         var full = cycles(64);
         var suffix = full.journal().events();
@@ -245,6 +251,12 @@ public final class EpistemicRevisions {
         reused.add(first);
         refused(() -> new EpistemicJournal(full.journal().checkpoint(), reused), "closed identity cannot reopen");
         capacity(full);
+        var left = balancedPrefix("left");
+        var right = balancedPrefix("right");
+        check(left.history().equals(right.history()) && left.journal().events().equals(right.journal().events())
+                && left.journal().active().equals(right.journal().active())
+                && !left.journal().checkpoint().commitment().equals(right.journal().checkpoint().commitment())
+                && !Arrays.equals(left.canonicalBytes(), right.canonicalBytes()), "different balanced folded evidence survives in commitment");
     }
 
     private static void capacity(MindState start) {
@@ -379,23 +391,24 @@ public final class EpistemicRevisions {
         mutant(revision, "candidates.put(key, earlier)", "candidates.putIfAbsent(key, earlier)", "newest same-input anchor");
         mutant(revision, "MemoryTrace interpreted = open(revise(current));", "if (history.size() == MindState.MAX_HISTORY_V1) history.remove(0); MemoryTrace interpreted = open(revise(current));",
                 "about-to-be-evicted anchor");
-        mutant(revision, "if (cited == null) {", "if (cited == null && history.isEmpty()) {", "carried withdrawal");
+        mutant(revision, "if (cited == null) {", "if (cited == null && history.isEmpty()) {", "active premise already retired by retained action");
         mutant(revision, "return new MemoryTrace(current.id(), current.basis(), current.interpretation(), Optional.of(replacement));",
-                "return current;", "A-to-C opens fresh B/C");
-        mutant(revision, "if (index >= 0) history.set", "if (index > 0) history.set", "retirement excludes future opens");
+                "return current;", "replacement disagrees with its cited assertion");
+        mutant(revision, "if (index >= 0) history.set", "if (index > 0) history.set", "retained premise lacks its retirement");
         mutant(revision, "!cited.interpretation().perceivedSource().equals(current.interpretation().perceivedSource())",
                 "false", "revision cannot settle this episode");
-        mutant(revision, "events.add(close);", "if (episode.opened().sequence() != 0) events.add(close);", "exactly two closes");
+        mutant(revision, "events.add(close);", "if (episode.opened().sequence() != 0) events.add(close);", "revision omitted a sibling CLOSE");
         mutant(revision, "if (candidates.size() > EpistemicJournal.MAX_ACTIVE - active.size()) {",
                 "if (candidates.size() == 2 && active.size() == 31) candidates.pollLastEntry(); if (candidates.size() > EpistemicJournal.MAX_ACTIVE - active.size()) {",
                 "31 plus two refuses the whole new set");
         mutant(revision, "PerceptRef target = speech.target().orElseThrow();",
                 "if (active.size() == 32 && speech.act() == Act.RECALL_CORRECTION) return current; PerceptRef target = speech.target().orElseThrow();",
-                "blocked replacement preserves its CLOSE");
+                "retained premise lacks its retirement");
         String journal = "realworld/EpistemicJournal";
         mutant(journal, "int MAX_ACTIVE = 32", "int MAX_ACTIVE = 33", "32 plus one retains");
         mutant(journal, "int MAX_EVENTS = 128", "int MAX_EVENTS = 129", "129 folds the oldest OPEN");
         mutant(journal, "commitPrefix(folded.commitment(), oldest)", "commitPrefix(folded.commitment(), event)", "commitment binds exact oldest event bytes");
+        mutant(journal, "digest.digest(frame.toByteArray())", "digest.digest(new byte[0])", "commitment binds exact oldest event bytes");
         mutant(journal, "if (!event.episode().equals(active.remove(key)))", "if (active.remove(key) != null && false)",
                 "missing OPEN");
         mutant(journal, "previous != null && previous.compareTo(id) >= 0\n                    || id.sequence() != (previous != null && previous.revision() == id.revision()\n                    ? Math.addExact(previous.sequence(), 1) : 0)",
@@ -419,6 +432,6 @@ public final class EpistemicRevisions {
         contract();
         if (args.length == 0) mutations();
         Probes.leave("VERDICT EPISTEMIC_REVISIONS_HELD cases=" + cases + " mutants=" + killed,
-                cases > 0 && (args.length == 1 || killed == 18));
+                cases > 0 && (args.length == 1 || killed == 19));
     }
 }
