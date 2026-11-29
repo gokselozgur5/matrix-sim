@@ -357,7 +357,7 @@ table() {
   judge MindStates 'VERDICT MIND_STATES_HELD cases=41 cases_none=0 lifecycle_fail=0 bounds_fail=0 canonical_fail=0 roster_fail=0'
   # The exact MindState V4 value codec and pure revision boundary. Independent frames and malformed
   # bytes close the inverse law; attributed mutants keep ambient state out.
-  judge MindStateCodecs 'VERDICT MIND_STATE_CODECS_HELD cases=81 cases_none=0 roundtrip_fail=0 refusal_fail=0 future_fail=0 source_fail=0 source_red=14'
+  judge MindStateCodecs 'VERDICT MIND_STATE_CODECS_HELD cases=82 cases_none=0 roundtrip_fail=0 refusal_fail=0 future_fail=0 source_fail=0 source_red=15'
   # D-066's first real mind transition (#1695). It copies the complete visible
   # presentation into cited UNRESOLVED history without inventing truth or psychology.
   judge MindReducers 'VERDICT MIND_REDUCER_HELD cases=32 cases_none=0 transition_fail=0 boundary_fail=0 bounded_fail=0 deterministic_fail=0 roster_fail=0'

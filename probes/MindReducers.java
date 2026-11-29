@@ -340,7 +340,7 @@ public final class MindReducers {
         Set<String> allowedCalls = Set.of(
                 "matrix.realworld.MindState#motivation()", "matrix.causal.CausalRecord.PerceptReceipt#context()",
                 "matrix.realworld.MotivationTransition#receive(java.util.List,matrix.realworld.MindState.MemoryTrace)",
-                "matrix.realworld.MotivationTransition#finish()", 
+                "matrix.realworld.MotivationTransition#finish()",
                 "java.lang.Math#addExact(long,long)", "matrix.realworld.MindState#journal()",
                 "matrix.realworld.EpistemicRevision#receive(matrix.realworld.MindState.MemoryTrace)",
                 "matrix.realworld.EpistemicJournal#append(java.util.List)",
