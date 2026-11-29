@@ -28,7 +28,15 @@ import matrix.causal.CausalRecord.RelationMode;
 import matrix.causal.CausalRecord.Speech;
 
 /** The bounded, immutable lived history owned by one persistent Human. */
-public record MindState(Subject subject, long revision, List<MemoryTrace> history) {
+public record MindState(Subject subject, long revision, List<MemoryTrace> history,
+                        Overflow overflow, EpistemicJournal journal) {
+    public enum Overflow { NONE, CAPACITY_BLOCKED }
+    private static final int EPISTEMIC_POLICY = 1;
+
+    public MindState(Subject subject, long revision, List<MemoryTrace> history) {
+        this(subject, revision, history, Overflow.NONE, EpistemicJournal.empty());
+    }
+
     public static final int MAX_HISTORY_V1 = 64;
     private static final int SCHEMA_V4 = 4;
 
@@ -101,6 +109,20 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
 
     public MindState {
         Objects.requireNonNull(subject, "mind subject");
+        Objects.requireNonNull(overflow, "mind overflow");
+        Objects.requireNonNull(journal, "mind journal");
+        for (var episode : journal.checkpoint().active()) {
+            if (!episode.current().basis().subject().equals(subject)) throw new IllegalArgumentException("foreign checkpoint");
+        }
+        if (journal.checkpoint().lastFolded().isPresent()
+                && journal.checkpoint().lastFolded().get().revision() > revision) {
+            throw new IllegalArgumentException("checkpoint exceeds mind revision");
+        }
+        for (var event : journal.events()) {
+            if (event.id().revision() > revision || !event.episode().current().basis().subject().equals(subject)) {
+                throw new IllegalArgumentException("journal outside mind scope");
+            }
+        }
         if (revision < 0) throw new IllegalArgumentException("mind revision must be nonnegative");
         Objects.requireNonNull(history, "mind history");
         if (history.size() > MAX_HISTORY_V1) {
@@ -162,8 +184,11 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
         for (int i = 0; i < count; i++) {
             history.add(readTrace(in));
         }
+        if (in.readInt("epistemic policy") != EPISTEMIC_POLICY) throw new IllegalArgumentException("unknown epistemic policy");
+        Overflow overflow = in.readEnum(Overflow.class, "overflow");
+        EpistemicJournal journal = EpistemicCodec.readJournal(in);
         in.requireEnd();
-        return new MindState(subject, revision, history);
+        return new MindState(subject, revision, history, overflow, journal);
     }
 
     /** Exact schema-versioned bytes; each call returns a fresh array. */
@@ -176,6 +201,9 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
         for (MemoryTrace trace : history) {
             writeTrace(out, trace);
         }
+        writeInt(out, EPISTEMIC_POLICY);
+        writeWord(out, overflow.name());
+        EpistemicCodec.writeJournal(out, journal);
         return out.toByteArray();
     }
 
