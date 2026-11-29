@@ -150,6 +150,19 @@ public final class IntentCustody {
                 public Void visitMemberReference(com.sun.source.tree.MemberReferenceTree node, Void u) {
                     capability(); return super.visitMemberReference(node, u);
                 }
+                public Void visitMethod(com.sun.source.tree.MethodTree node, Void u) {
+                    var modifiers = node.getModifiers().getFlags();
+                    if (modifiers.contains(javax.lang.model.element.Modifier.NATIVE)
+                            || modifiers.contains(javax.lang.model.element.Modifier.SYNCHRONIZED))
+                        facts.add("uninspectable-method:" + node.getName());
+                    return super.visitMethod(node, u);
+                }
+                public Void visitAssert(com.sun.source.tree.AssertTree node, Void u) {
+                    facts.add("runtime-assertion-mode"); return super.visitAssert(node, u);
+                }
+                public Void visitSynchronized(com.sun.source.tree.SynchronizedTree node, Void u) {
+                    facts.add("shared-monitor"); return super.visitSynchronized(node, u);
+                }
                 public Void visitVariable(com.sun.source.tree.VariableTree node, Void u) {
                     var element = trees.getElement(getCurrentPath());
                     if (element instanceof javax.lang.model.element.VariableElement field && field.getKind().isField()
@@ -207,8 +220,9 @@ public final class IntentCustody {
         check(!sourceFacts("public IntentPacket packet()", "static IssuedIntent bypass(IntentPacket p) { return new IssuedIntent(p); } public IntentPacket packet()")
                 .equals(baseline), "compiled same-package raw constructor bypass");
         String anchor = "MindState post = MindReducer.reduce(prior, input);";
-        for (String added : List.of("System.nanoTime();", "IssuedIntent.class.getDeclaredConstructors();",
-                "java.lang.Class.forName(\"matrix.World\");")) {
+        for (String added : List.of("System.nanoTime();", "((matrix.core.World)null).tick();",
+                "IssuedIntent.class.getDeclaredConstructors();",
+                "java.lang.Class.forName(\"matrix.core.World\");")) {
             String statement = added.contains("forName") ? "try { " + added
                     + " } catch (ClassNotFoundException ignored) {} " : added;
             check(!sourceFacts(anchor, statement + anchor).equals(baseline), "compiled changed capability " + added);
