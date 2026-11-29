@@ -107,6 +107,17 @@ public final class EpistemicRevisions {
         return event.revision().isEmpty() ? bytes : bytes + 12 + traceBytes(event.revision().get());
     }
 
+    private static void impossibleTarget() {
+        for (var target : List.of(ref(1, 0), ref(2, 0), new PerceptRef(new Subject("other"), new Percept(0, 0)))) {
+            var raw = step(birth(), revise(target, "c"));
+            var trace = raw.history().get(0);
+            check(raw.equals(MindState.fromCanonicalBytes(raw.canonicalBytes())), "raw unavailable citation remains narrative");
+            refused(() -> new MindState(SUBJECT, raw.revision(), List.of(new MindState.MemoryTrace(trace.id(),
+                    trace.basis(), trace.interpretation(), Optional.of(say("bank", "c"))))),
+                    "interpreted correction requires a prior same-subject occurrence");
+        }
+    }
+
     private static void carriedCopies() {
         var abc = noise(step(birth(), say("door", "a"), say("door", "b"), say("door", "c")), 65);
         var events = new ArrayList<>(abc.journal().events());
@@ -347,6 +358,7 @@ public final class EpistemicRevisions {
         residentContradictions();
         siblingClosures();
         carriedCopies();
+        impossibleTarget();
         boundedBytes();
     }
 
