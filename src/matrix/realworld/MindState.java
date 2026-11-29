@@ -22,6 +22,8 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
+import matrix.causal.CausalRecord.Act;
 
 /** The bounded, immutable lived history owned by one persistent Human. */
 public record MindState(Subject subject, long revision, List<MemoryTrace> history) {
@@ -50,15 +52,48 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
     }
 
     /** V1 makes no true, false, believed, deceptive or persuasive classification. */
-    public enum EpistemicStatus { UNRESOLVED }
+    public enum EpistemicStatus {
+        UNRESOLVED, PREMISE_WITHDRAWN, MEMORY_RECONSOLIDATED, CAPACITY_BLOCKED
+    }
 
     /** A visible occurrence and the unresolved presentation retained from it. */
     public record MemoryTrace(MemoryRef id, PerceptRef basis,
-                              InterpretationV1 interpretation) {
+                              InterpretationV1 interpretation, Optional<PresentedClaim> replacementAssertion) {
+        public MemoryTrace(MemoryRef id, PerceptRef basis, InterpretationV1 interpretation) {
+            this(id, basis, interpretation, Optional.empty());
+        }
+
         public MemoryTrace {
+            Objects.requireNonNull(replacementAssertion, "interpreted replacement");
+            if (replacementAssertion.isPresent()) {
+                PresentedClaim asserted = replacementAssertion.get();
+                PresentedClaim received = interpretation.presentedClaim();
+                if (received.speech().act() != Act.RECALL_CORRECTION
+                        || !received.speech().replacement().orElseThrow().equals(asserted.position())
+                        || !asserted.relatable() || asserted.speech().act() != Act.ASSERT) {
+                    throw new IllegalArgumentException("invalid interpreted replacement");
+                }
+            }
             Objects.requireNonNull(id, "memory identity");
             Objects.requireNonNull(basis, "memory percept basis");
             Objects.requireNonNull(interpretation, "memory interpretation");
+        }
+
+        Optional<PresentedClaim> assertion() {
+            EpistemicStatus status = interpretation.status();
+            if (status == EpistemicStatus.PREMISE_WITHDRAWN || status == EpistemicStatus.MEMORY_RECONSOLIDATED) {
+                return Optional.empty();
+            }
+            PresentedClaim received = interpretation.presentedClaim();
+            return received.speech().act() == Act.ASSERT && received.relatable()
+                    ? Optional.of(received) : replacementAssertion;
+        }
+
+        MemoryTrace withStatus(EpistemicStatus status) {
+            InterpretationV1 old = interpretation;
+            return new MemoryTrace(id, basis, new InterpretationV1(old.channel(), old.presentedContent(),
+                    old.perceivedSource(), old.uncertaintyBasisPoints(), old.presentedFidelity(),
+                    status, old.presentedClaim()), replacementAssertion);
         }
     }
 
