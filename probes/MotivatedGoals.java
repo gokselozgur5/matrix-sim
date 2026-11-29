@@ -162,11 +162,34 @@ public final class MotivatedGoals {
         check(freedByClock.motivation().rows().size() == 2, "expiry frees appointments before settlement");
     }
 
+    private static MindState.MemoryTrace relocate(MindState.MemoryTrace old, PerceptRef ref, PresentedContext context) {
+        var v = old.interpretation();
+        return new MindState.MemoryTrace(old.id(), ref, new MindState.InterpretationV1(v.channel(), v.presentedContent(),
+                v.perceivedSource(), v.uncertaintyBasisPoints(), v.presentedFidelity(), v.status(), v.presentedClaim(), context));
+    }
+
+    private static void refused(Runnable attempt, String reason) {
+        try { attempt.run(); }
+        catch (IllegalArgumentException expected) { check(true, reason); return; }
+        check(false, reason);
+    }
+
+    private static void carriedChronology() {
+        var state = noise(step(step(birth(), notice(6)), ack(1)), 65);
+        var row = state.motivation().rows().get(0);
+        var shifted = new Motivation.Row(relocate(row.first(), ref(1000), row.first().interpretation().context()),
+                relocate(row.second(), ref(1001), new Ack(ref(1000))));
+        refused(() -> new MindState(SUBJECT, state.revision(), state.history(), state.overflow(), state.journal(),
+                new Motivation(List.of(shifted), Optional.empty(), MindState.Overflow.NONE)),
+                "old acquired memories cannot cite perceptions after later retained narrative");
+    }
+
     public static void main(String[] args) {
         if (args.length != 0) throw new IllegalArgumentException("this probe takes no arguments");
         ordinaryDay();
         acquisitions();
         expiryAndCapacity();
+        carriedChronology();
         Probes.leave("VERDICT MOTIVATED_GOALS_HELD cases=" + cases, cases > 0);
     }
 
