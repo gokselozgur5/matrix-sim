@@ -127,8 +127,10 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
             if (cause == null || cause.interpretation().presentedClaim().speech().act() != Act.RECALL_CORRECTION) return;
             var anchor = target.originalAssertion();
             var replacement = cause.replacementAssertion();
-            if (anchor.isEmpty() || replacement.isEmpty() || !anchor.get().claim().equals(replacement.get().claim())
-                    || anchor.get().relation() != replacement.get().relation()) {
+            if (anchor.isEmpty() || replacement.isEmpty()
+                    || !target.interpretation().perceivedSource().equals(cause.interpretation().perceivedSource())
+                    || anchor.get().claimClass() != replacement.get().claimClass()
+                    || !anchor.get().claim().equals(replacement.get().claim()) || anchor.get().relation() != replacement.get().relation()) {
                 throw new IllegalArgumentException("replacement disagrees with its cited assertion");
             }
         }
@@ -191,6 +193,12 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
             TreeMap<PerceptRef, MemoryTrace> copies = new TreeMap<>(retained);
             for (var episode : journal.checkpoint().active()) checkBases(copies, episode);
             for (var event : journal.events()) checkBases(copies, event.episode());
+            for (MemoryTrace copy : copies.values()) {
+                if (copy.replacementAssertion().isEmpty()) continue;
+                var target = copy.interpretation().presentedClaim().speech().target().orElseThrow();
+                var premise = copies.get(target);
+                if (premise != null) MemoryTrace.checkReplacement(premise, copy);
+            }
             TreeMap<PerceptRef, MemoryTrace> rawCauses = new TreeMap<>();
             for (var event : journal.events()) {
                 if (event.revision().isEmpty()) continue;

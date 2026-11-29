@@ -141,6 +141,10 @@ public final class EpistemicRevisions {
     }
 
     private static void carriedReplacement() {
+        var crowded = step(birth(), say("door", "a"), say("door", "b"), say("door", "c"));
+        var settled = noise(step(crowded, revise(ref(1, 0), "b")), 65);
+        check(settled.journal().active().size() == 1 && settled.equals(MindState.fromCanonicalBytes(settled.canonicalBytes())),
+                "evicted multi-CLOSE correction with no replacement OPEN keeps only raw causes");
         var prior = step(birth(), say("door", "a"), say("door", "b"), say("bank", "b"));
         var corrected = step(prior, revise(ref(1, 0), "c"));
         var state = noise(corrected, 65);
