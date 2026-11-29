@@ -24,6 +24,13 @@ public final class MotivatedGoals {
         return new Seen(speaker, speaker.equals(SELF) ? Channel.INTERNAL : Channel.TEXT, claim, context);
     }
 
+    private static Seen revision(Principal speaker, PerceptRef ref, String corrected) {
+        var speech = new Speech(corrected == null ? Act.WITHDRAW : Act.RECALL_CORRECTION,
+                Optional.of(ref), Optional.ofNullable(corrected).map(ClaimPosition::new));
+        return new Seen(speaker, Channel.TEXT, new PresentedClaim(ClaimClass.STRUCTURED, new ClaimKey("revision"),
+                new ClaimPosition("revision"), RelationMode.UNSPECIFIED, speech), PresentedContext.NONE);
+    }
+
     private static Optional<ReceiptAudit> project(long tick, int sequence, Seen seen, Principal actual, boolean occluded) {
         Payload shown = new Payload("visible");
         var truth = new TruthEntry(tick, sequence, SELF, new Fact(new Symbol("fixture"), shown), actual);
@@ -61,10 +68,30 @@ public final class MotivatedGoals {
         if (!success) throw new AssertionError(why);
     }
 
-    public static void main(String[] args) {
+    private static void ordinaryDay() {
         var prior = day(6);
-        check(prior.goalOptions().goals().size() == 1 && prior.motivation().rows().size() == 2,
-                "ordinary commute retains agreement and reciprocal experience");
-        Probes.leave("VERDICT COMMUTE_MEMORY", cases == 1);
+        var request = appeal(PresentedContext.Kind.REQUEST_PRESENCE);
+        var withheld = project(7, 0, request, FRIEND, true).stream().toList();
+        var occluded = MindReducer.reduce(prior, matrix.causal.PerceptInputs.allocate(7, SUBJECT, withheld).input());
+        check(occluded == prior && occluded.goalOptions().goals().size() == 1, "occlusion preserves the commute");
+        var delivered = step(prior, request);
+        var goals = delivered.goalOptions().goals();
+        check(goals.size() == 2 && goals.get(0).key().kind() == GoalOptions.GoalKind.KEEP_APPOINTMENT
+                && goals.get(1).key().kind() == GoalOptions.GoalKind.ANSWER_IN_PERSON, "both alternatives");
+        check(goals.get(0).basis().equals(List.of(ref(2), ref(3)))
+                && goals.get(1).basis().equals(List.of(ref(6), ref(7), ref(4), ref(5))), "exact lived bases");
+        for (var goal : goals) check(goal.costs().size() == 2
+                && goal.costs().get(1) instanceof GoalOptions.CompetingPresence, "cited competing cost");
+        var independent = step(day(8), request).goalOptions().goals();
+        check(independent.size() == 2 && independent.stream().allMatch(g -> g.costs().size() == 1), "cost independence");
+        check(step(day(6), request).equals(delivered), "identical branch replay");
     }
+
+    public static void main(String[] args) {
+        if (args.length != 0) throw new IllegalArgumentException("this probe takes no arguments");
+        ordinaryDay();
+        Probes.leave("VERDICT MOTIVATED_GOALS_HELD cases=" + cases, cases > 0);
+    }
+
+    private MotivatedGoals() {}
 }
