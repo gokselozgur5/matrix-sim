@@ -128,10 +128,45 @@ public final class MotivatedGoals {
         check(step(retired, ack(2)).goalOptions().goals().isEmpty(), "new ACK cannot use evicted old notice");
     }
 
+    private static void expiryAndCapacity() {
+        var prior = step(day(6), appeal(PresentedContext.Kind.REQUEST_PRESENCE));
+        var retiredClock = step(noise(prior, 65), revision(SELF, ref(1), null));
+        check(retiredClock.motivation().clock().equals(prior.motivation().clock()), "past observation survives withdrawal");
+        check(step(retiredClock, seen(SELF, new Clock(4))).motivation().clock().equals(prior.motivation().clock()),
+                "equal reading retains first witness");
+        var at = step(retiredClock, seen(SELF, new Clock(6)));
+        check(at.goalOptions().goals().size() == 2, "slot still open at its start");
+        var elapsed = step(at, seen(SELF, new Clock(7)));
+        check(elapsed.goalOptions().goals().isEmpty() && elapsed.journal().active().size() == 1,
+                "expiry suppresses goals without epistemic discharge");
+        var disputed = step(elapsed, revision(SELF, ref(elapsed.revision()), "earlier"));
+        var earlier = step(disputed, seen(SELF, new Clock(3)));
+        check(earlier.motivation().clock().equals(elapsed.motivation().clock()), "correction cannot rewind perceived time");
+        var stale = step(earlier, notice(6));
+        check(step(stale, ack(stale.revision())).goalOptions().goals().isEmpty(), "expired notice cannot acquire");
+        var full = birth();
+        for (int i = 0; i < 31; i++) {
+            var entered = step(full, notice(6));
+            full = step(entered, ack(entered.revision()));
+        }
+        var next = step(step(full, notice(7)), notice(8));
+        Seen a = ack(next.revision() - 1), b = ack(next.revision());
+        var blocked = step(next, a, b);
+        check(blocked.motivation().rows().size() == 31 && blocked.motivation().disposition()
+                == MindState.Overflow.CAPACITY_BLOCKED, "31 plus two refuses both");
+        check(noise(blocked, 1).motivation().rows().equals(full.motivation().rows()), "no implicit retry");
+        var freed = step(next, a, b, revision(SELF, ref(2), null));
+        check(freed.motivation().rows().size() == 32 && freed.motivation().disposition() == MindState.Overflow.NONE,
+                "retirement frees room for the whole batch");
+        var freedByClock = step(next, a, b, seen(SELF, new Clock(7)));
+        check(freedByClock.motivation().rows().size() == 2, "expiry frees appointments before settlement");
+    }
+
     public static void main(String[] args) {
         if (args.length != 0) throw new IllegalArgumentException("this probe takes no arguments");
         ordinaryDay();
         acquisitions();
+        expiryAndCapacity();
         Probes.leave("VERDICT MOTIVATED_GOALS_HELD cases=" + cases, cases > 0);
     }
 
