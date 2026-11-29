@@ -62,7 +62,37 @@ public final class IntentCustody {
             var facts = new TreeSet<String>();
             var trees = com.sun.source.util.Trees.instance(task);
             for (var unit : units) new com.sun.source.util.TreePathScanner<Void, Void>() {
+                private void capability() {
+                    var element = trees.getElement(getCurrentPath());
+                    if (element == null || !(element.getEnclosingElement() instanceof javax.lang.model.element.TypeElement owner)) return;
+                    var kind = element.getKind();
+                    if (!(element instanceof javax.lang.model.element.ExecutableElement) && !kind.isField()) return;
+                    String name = owner.getQualifiedName().toString();
+                    if (element.getSimpleName().contentEquals("this") || element.getSimpleName().contentEquals("super")) return;
+                    for (String source : POLICY) {
+                        String internal = "matrix." + source.replace('/', '.');
+                        if (name.equals(internal) || name.startsWith(internal + ".")) return;
+                    }
+                    facts.add(name + "#" + element);
+                }
+                public Void visitIdentifier(com.sun.source.tree.IdentifierTree node, Void u) {
+                    capability(); return super.visitIdentifier(node, u);
+                }
+                public Void visitMemberSelect(com.sun.source.tree.MemberSelectTree node, Void u) {
+                    capability(); return super.visitMemberSelect(node, u);
+                }
+                public Void visitMemberReference(com.sun.source.tree.MemberReferenceTree node, Void u) {
+                    capability(); return super.visitMemberReference(node, u);
+                }
+                public Void visitVariable(com.sun.source.tree.VariableTree node, Void u) {
+                    var element = trees.getElement(getCurrentPath());
+                    if (element instanceof javax.lang.model.element.VariableElement field && field.getKind().isField()
+                            && field.getModifiers().contains(javax.lang.model.element.Modifier.STATIC)
+                            && field.getConstantValue() == null) facts.add("ambient-static:" + field);
+                    return super.visitVariable(node, u);
+                }
                 public Void visitNewClass(com.sun.source.tree.NewClassTree node, Void unused) {
+                    capability();
                     var constructor = trees.getElement(getCurrentPath());
                     if (constructor.getEnclosingElement().toString().equals("matrix.realworld.IssuedIntent")) {
                         var enclosing = getCurrentPath();
@@ -100,9 +130,18 @@ public final class IntentCustody {
         }
         privateDoors();
         var permitted = Set.of("issuer:step(matrix.realworld.MindState,matrix.causal.PerceptInputs.MindInput)");
-        check(sourceFacts(null, null).equals(permitted), "only the actual decision constructs an issued value");
+        var baseline = sourceFacts(null, null);
+        check(baseline.containsAll(permitted) && baseline.stream().noneMatch(f -> f.startsWith("ambient-static:")),
+                "attributed production decision and absence of static state");
         check(!sourceFacts("public IntentPacket packet()", "static IssuedIntent bypass(IntentPacket p) { return new IssuedIntent(p); } public IntentPacket packet()")
-                .equals(permitted), "compiled same-package raw constructor bypass");
+                .equals(baseline), "compiled same-package raw constructor bypass");
+        String anchor = "MindState post = MindReducer.reduce(prior, input);";
+        for (String added : List.of("System.nanoTime();", "IssuedIntent.class.getDeclaredConstructors();",
+                "java.lang.Class.forName(\"matrix.World\");")) {
+            String statement = added.contains("forName") ? "try { " + added
+                    + " } catch (ClassNotFoundException ignored) {} " : added;
+            check(!sourceFacts(anchor, statement + anchor).equals(baseline), "compiled changed capability " + added);
+        }
         caller("return IssuedIntent.step(m,i).proposal();", true);
         caller("return new IssuedIntent(p);", false);
         caller("return IssuedIntent.step(g,i);", false);
