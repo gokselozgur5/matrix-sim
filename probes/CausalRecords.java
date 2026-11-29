@@ -266,7 +266,7 @@ public final class CausalRecords {
                 .toList();
         check("visibility", "receipt-exact-fields", receiptFields.equals(List.of(
                 "id", "subject", "channel", "content", "presentedClaim", "perceivedSource",
-                "uncertaintyBasisPoints", "fidelity")));
+                "uncertaintyBasisPoints", "fidelity", "context")));
         for (String forbidden : List.of("actual", "truth", "audit", "provenance",
                 "delivery", "outcome")) {
             check("visibility", "receipt-omits-" + forbidden,
@@ -613,7 +613,15 @@ public final class CausalRecords {
     }
 
     private static void componentFence(Fixture fixture) {
-        for (Class<?> nested : CausalRecord.class.getDeclaredClasses()) {
+        var context = matrix.causal.PresentedContext.class;
+        check("forbidden", "visible-context-exhaustive", context.isSealed()
+                && Set.of(context.getPermittedSubclasses()).equals(Set.of(matrix.causal.PresentedContext.None.class,
+                matrix.causal.PresentedContext.Notice.class, matrix.causal.PresentedContext.Ack.class,
+                matrix.causal.PresentedContext.Help.class, matrix.causal.PresentedContext.Presence.class,
+                matrix.causal.PresentedContext.Clock.class)));
+        var components = new java.util.ArrayList<>(List.of(CausalRecord.class.getDeclaredClasses()));
+        components.addAll(List.of(context.getPermittedSubclasses()));
+        for (Class<?> nested : components) {
             if (!nested.isRecord()) {
                 continue;
             }
@@ -629,7 +637,7 @@ public final class CausalRecords {
                 boolean neutral = raw.isPrimitive()
                         || raw == String.class
                         || raw == List.class
-                        || raw == Optional.class
+                        || raw == Optional.class || raw == context || raw == matrix.causal.PresentedContext.Kind.class
                         || raw.getName().startsWith("matrix.causal.CausalId$")
                         || raw.getName().startsWith("matrix.causal.CausalRecord$");
                 check("forbidden", nested.getSimpleName() + "-" + component.getName()
