@@ -106,6 +106,24 @@ public final class EpistemicRevisions {
         return event.revision().isEmpty() ? bytes : bytes + 12 + traceBytes(event.revision().get());
     }
 
+    private static void carriedCopies() {
+        var abc = noise(step(birth(), say("door", "a"), say("door", "b"), say("door", "c")), 65);
+        var events = new ArrayList<>(abc.journal().events());
+        var ac = events.get(1).episode();
+        var original = ac.earlier();
+        var old = original.interpretation();
+        var altered = new MindState.InterpretationV1(old.channel(), old.presentedContent(), Principal.unknown(),
+                old.uncertaintyBasisPoints(), old.presentedFidelity(), old.status(), old.presentedClaim());
+        var forged = new EpistemicJournal.Episode(ac.opened(), new MindState.MemoryTrace(original.id(), original.basis(), altered), ac.current());
+        events.set(1, new EpistemicJournal.Event(ac.opened(), forged, Optional.empty()));
+        refused(() -> new MindState(SUBJECT, abc.revision(), abc.history(), abc.overflow(),
+                new EpistemicJournal(abc.journal().checkpoint(), events)), "distinct sources on the same carried assertion");
+        var withdrawn = step(step(birth(), say("door", "a"), say("door", "b")), revise(ref(1, 0), null));
+        refused(() -> new MindState(SUBJECT, withdrawn.revision(), withdrawn.history(), withdrawn.overflow(),
+                new EpistemicJournal(withdrawn.journal().checkpoint(), withdrawn.journal().events().subList(0, 1))),
+                "retained matching withdrawal with its only CLOSE omitted");
+    }
+
     private static void siblingClosures() {
         var abc = step(birth(), say("door", "a"), say("door", "b"), say("door", "c"));
         var state = noise(step(abc, revise(ref(1, 0), null)), 65);
@@ -316,6 +334,7 @@ public final class EpistemicRevisions {
         framesAndOrdering();
         residentContradictions();
         siblingClosures();
+        carriedCopies();
         boundedBytes();
     }
 
