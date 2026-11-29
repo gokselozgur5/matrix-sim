@@ -20,8 +20,47 @@ final class EpistemicRevision {
     MindState.Overflow overflow = MindState.Overflow.NONE;
 
     EpistemicRevision(MindState prior) {
-        history = new ArrayList<>(prior.history());
-        for (Episode episode : prior.journal().active()) active.put(episode.relation(), episode);
+        this(prior.history(), prior.journal().active());
+    }
+
+    private EpistemicRevision(List<MemoryTrace> narrative, List<Episode> episodes) {
+        history = new ArrayList<>(narrative);
+        for (Episode episode : episodes) active.put(episode.relation(), episode);
+    }
+
+    /** Only a complete sequence from birth can attest the entire value from narrative bytes. */
+    static void checkGenesis(long revision, List<MemoryTrace> history, MindState.Overflow overflow, EpistemicJournal journal) {
+        if (history.isEmpty()) return;
+        long group = 0;
+        int sequence = 0;
+        long tick = -1;
+        for (MemoryTrace trace : history) {
+            if (trace.id().revision() != group) {
+                if (trace.id().revision() != group + 1 || trace.basis().id().tick() <= tick) return;
+                group = trace.id().revision();
+                sequence = 0;
+                tick = trace.basis().id().tick();
+            }
+            if (trace.id().sequence() != sequence || trace.basis().id().sequence() != sequence
+                    || trace.basis().id().tick() != tick) return;
+            sequence++;
+        }
+        if (group != revision) return;
+
+        EpistemicJournal replayed = EpistemicJournal.empty();
+        EpistemicRevision working = new EpistemicRevision(List.of(), List.of());
+        for (MemoryTrace trace : history) {
+            if (trace.id().sequence() == 0) {
+                replayed = replayed.append(working.events);
+                working.events.clear();
+                working.overflow = MindState.Overflow.NONE;
+            }
+            var raw = trace.withStatus(MindState.EpistemicStatus.UNRESOLVED);
+            working.receive(new MemoryTrace(raw.id(), raw.basis(), raw.interpretation()));
+        }
+        if (!working.history.equals(history) || working.overflow != overflow || !replayed.append(working.events).equals(journal)) {
+            throw new IllegalArgumentException("epistemic state disagrees with complete genesis evidence");
+        }
     }
 
     void receive(MemoryTrace current) {
