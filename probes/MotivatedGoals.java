@@ -87,9 +87,51 @@ public final class MotivatedGoals {
         check(step(day(6), request).equals(delivered), "identical branch replay");
     }
 
+    private static MindState noise(MindState mind, int count) {
+        for (int i = 0; i < count; i++) mind = step(mind, seen(WORK, PresentedContext.NONE));
+        return mind;
+    }
+
+    private static void acquisitions() {
+        var bare = step(birth(), notice(6));
+        check(bare.goalOptions().needs().size() == 1 && bare.goalOptions().goals().isEmpty(), "unilateral notice");
+        check(step(bare, seen(WORK, new Ack(ref(1)))).motivation().rows().isEmpty(), "external claimed agreement");
+        var old = noise(bare, 64);
+        check(step(old, ack(1)).goalOptions().needs().isEmpty(), "forgotten unacknowledged notice");
+        var pending = noise(bare, 63);
+        var withdraw = revision(WORK, ref(1), null);
+        var lateInBatch = new Seen(WORK, Channel.INTERNAL, withdraw.claim, withdraw.context);
+        var cancelled = step(pending, ack(1), lateInBatch);
+        check(cancelled.history().get(62).interpretation().context() instanceof Ack
+                && cancelled.history().get(63).interpretation().presentedClaim().speech().act() == Act.WITHDRAW,
+                "ACK evicts oldest notice before exact withdrawal");
+        check(cancelled.motivation().rows().isEmpty(), "withdrawal finds provisional evicted basis");
+        Principal otherWork = new Principal(PrincipalKind.INSTITUTION, "other-work");
+        check(step(pending, ack(1), new Seen(otherWork, Channel.INTERNAL, withdraw.claim, withdraw.context))
+                .motivation().rows().size() == 1, "wrong source preserves pending agreement");
+        var stillVisible = step(step(step(bare, ack(1)), withdraw), ack(1));
+        check(stillVisible.motivation().rows().isEmpty(), "fresh ACK cannot revive a retired retained notice");
+        var original = day(6);
+        var evicted = noise(original, 65);
+        check(evicted.motivation().equals(original.motivation())
+                && evicted.goalOptions().equals(original.goalOptions()), "65 receipts preserve acquired values");
+        var repeated = step(evicted, ack(2));
+        check(repeated.motivation().rows().equals(evicted.motivation().rows()), "repeat cannot replace witnesses");
+        var wrong = step(repeated, revision(FRIEND, ref(3), null));
+        check(wrong.motivation().rows().equals(repeated.motivation().rows()), "wrong source preserves evicted basis");
+        var restored = MindState.fromCanonicalBytes(evicted.canonicalBytes());
+        check(Arrays.equals(restored.canonicalBytes(), evicted.canonicalBytes()), "exact evicted V5");
+        var retired = step(evicted, revision(SELF, ref(3), "changed"));
+        check(retired.goalOptions().goals().isEmpty() && retired.motivation().rows().size() == 1,
+                "correction retires only dependent acquisition after eviction");
+        check(step(restored, revision(SELF, ref(3), "changed")).equals(retired), "restored next correction");
+        check(step(retired, ack(2)).goalOptions().goals().isEmpty(), "new ACK cannot use evicted old notice");
+    }
+
     public static void main(String[] args) {
         if (args.length != 0) throw new IllegalArgumentException("this probe takes no arguments");
         ordinaryDay();
+        acquisitions();
         Probes.leave("VERDICT MOTIVATED_GOALS_HELD cases=" + cases, cases > 0);
     }
 
