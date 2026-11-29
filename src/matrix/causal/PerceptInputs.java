@@ -45,7 +45,7 @@ public final class PerceptInputs {
 
         /** Stable complete visible spelling; it contains no root audit field. */
         public String canonical() {
-            StringBuilder text = new StringBuilder("mind-input/2;");
+            StringBuilder text = new StringBuilder("mind-input/3;");
             number(text, tick);
             word(text, subject.key().value());
             number(text, receipts.size());
@@ -60,6 +60,17 @@ public final class PerceptInputs {
                 word(text, receipt.presentedClaim().claimClass().name());
                 word(text, receipt.presentedClaim().claim().key().value());
                 word(text, receipt.presentedClaim().position().key().value());
+                word(text, receipt.presentedClaim().relation().name());
+                CausalRecord.Speech speech = receipt.presentedClaim().speech();
+                word(text, speech.act().name());
+                if (speech.target().isPresent()) {
+                    CausalRecord.PerceptRef target = speech.target().get();
+                    word(text, target.subject().key().value());
+                    word(text, target.id().canonical());
+                }
+                if (speech.replacement().isPresent()) {
+                    word(text, speech.replacement().get().key().value());
+                }
             }
             return text.toString();
         }
@@ -198,6 +209,8 @@ public final class PerceptInputs {
             order = left.presentedClaim().position().compareTo(
                     right.presentedClaim().position());
         }
+        if (order == 0) order = left.presentedClaim().relation().compareTo(right.presentedClaim().relation());
+        if (order == 0) order = left.presentedClaim().speech().compareTo(right.presentedClaim().speech());
         return order;
     }
 
