@@ -6,17 +6,17 @@ import matrix.causal.PresentedContext.*;
 import matrix.realworld.*;
 
 public final class MotivatedGoals {
-    private static final Subject SUBJECT = new Subject("resident");
-    private static final Principal SELF = new Principal(PrincipalKind.HUMAN, SUBJECT.key());
-    private static final Principal FRIEND = new Principal(PrincipalKind.HUMAN, "friend");
-    private static final Principal WORK = new Principal(PrincipalKind.INSTITUTION, "work");
-    private static final Principal OFFICE = new Principal(PrincipalKind.PLACE, "office");
-    private static final Principal HOME = new Principal(PrincipalKind.PLACE, "friend-home");
+    static final Subject SUBJECT = new Subject("resident");
+    static final Principal SELF = new Principal(PrincipalKind.HUMAN, SUBJECT.key());
+    static final Principal FRIEND = new Principal(PrincipalKind.HUMAN, "friend");
+    static final Principal WORK = new Principal(PrincipalKind.INSTITUTION, "work");
+    static final Principal OFFICE = new Principal(PrincipalKind.PLACE, "office");
+    static final Principal HOME = new Principal(PrincipalKind.PLACE, "friend-home");
     private static int cases;
 
-    private record Seen(Principal speaker, Channel channel, PresentedClaim claim, PresentedContext context) {}
+    record Seen(Principal speaker, Channel channel, PresentedClaim claim, PresentedContext context) {}
 
-    private static Seen seen(Principal speaker, PresentedContext context) {
+    static Seen seen(Principal speaker, PresentedContext context) {
         boolean presence = context instanceof PresentedContext.Presence;
         var claim = new PresentedClaim(ClaimClass.STRUCTURED, new ClaimKey("question"),
                 new ClaimPosition(context.kind() == PresentedContext.Kind.MANAGE_UNAIDED ? "a" : "b"),
@@ -24,14 +24,14 @@ public final class MotivatedGoals {
         return new Seen(speaker, speaker.equals(SELF) ? Channel.INTERNAL : Channel.TEXT, claim, context);
     }
 
-    private static Seen revision(Principal speaker, PerceptRef ref, String corrected) {
+    static Seen revision(Principal speaker, PerceptRef ref, String corrected) {
         var speech = new Speech(corrected == null ? Act.WITHDRAW : Act.RECALL_CORRECTION,
                 Optional.of(ref), Optional.ofNullable(corrected).map(ClaimPosition::new));
         return new Seen(speaker, Channel.TEXT, new PresentedClaim(ClaimClass.STRUCTURED, new ClaimKey("revision"),
                 new ClaimPosition("revision"), RelationMode.UNSPECIFIED, speech), PresentedContext.NONE);
     }
 
-    private static Optional<ReceiptAudit> project(long tick, int sequence, Seen seen, Principal actual, boolean occluded) {
+    static Optional<ReceiptAudit> project(long tick, int sequence, Seen seen, Principal actual, boolean occluded) {
         Payload shown = new Payload("visible");
         var truth = new TruthEntry(tick, sequence, SELF, new Fact(new Symbol("fixture"), shown), actual);
         boolean full = actual.equals(seen.speaker);
@@ -46,19 +46,19 @@ public final class MotivatedGoals {
         return matrix.causal.PerceptReceipts.project(attempt, occluded ? Optional.empty() : Optional.of(presentation));
     }
 
-    private static MindState step(MindState prior, Seen... seen) {
+    static MindState step(MindState prior, Seen... seen) {
         long tick = prior.revision() + 1;
         var audit = new ArrayList<ReceiptAudit>();
         for (int i = 0; i < seen.length; i++) audit.add(project(tick, i, seen[i], seen[i].speaker, false).orElseThrow());
         return MindReducer.reduce(prior, matrix.causal.PerceptInputs.allocate(tick, SUBJECT, audit).input());
     }
 
-    private static Seen notice(long slot) { return seen(WORK, new Notice(SUBJECT, WORK, OFFICE, slot)); }
-    private static Seen ack(long tick) { return seen(SELF, new Ack(ref(tick))); }
-    private static PerceptRef ref(long tick) { return new PerceptRef(SUBJECT, new Percept(tick, 0)); }
-    private static MindState birth() { return MindState.initial(SUBJECT); }
-    private static Seen appeal(PresentedContext.Kind kind) { return seen(FRIEND, new Presence(kind, SUBJECT, HOME, 6)); }
-    private static MindState day(long workSlot) {
+    static Seen notice(long slot) { return seen(WORK, new Notice(SUBJECT, WORK, OFFICE, slot)); }
+    static Seen ack(long tick) { return seen(SELF, new Ack(ref(tick))); }
+    static PerceptRef ref(long tick) { return new PerceptRef(SUBJECT, new Percept(tick, 0)); }
+    static MindState birth() { return MindState.initial(SUBJECT); }
+    static Seen appeal(PresentedContext.Kind kind) { return seen(FRIEND, new Presence(kind, SUBJECT, HOME, 6)); }
+    static MindState day(long workSlot) {
         MindState mind = step(step(step(birth(), seen(SELF, new Clock(4))), notice(workSlot)), ack(2));
         mind = step(step(mind, seen(SELF, new Help(SELF, FRIEND))), seen(SELF, new Help(FRIEND, SELF)));
         return step(mind, appeal(PresentedContext.Kind.MANAGE_UNAIDED));
