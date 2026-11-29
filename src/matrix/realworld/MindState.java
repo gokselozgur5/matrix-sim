@@ -23,6 +23,8 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import matrix.causal.CausalRecord.Act;
 import matrix.causal.CausalRecord.RelationMode;
 import matrix.causal.CausalRecord.Speech;
@@ -183,24 +185,36 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
         }
         var retained = validateRetainedActions(history);
         if (!journal.events().isEmpty()) {
-            for (var episode : journal.checkpoint().active()) checkBases(retained, episode);
+            TreeMap<PerceptRef, MemoryTrace> copies = new TreeMap<>(retained);
+            for (var episode : journal.checkpoint().active()) checkBases(copies, episode);
+            for (var event : journal.events()) checkBases(copies, event.episode());
             for (var event : journal.events()) {
-                checkBases(retained, event.episode());
                 if (event.revision().isEmpty()) continue;
                 var cause = event.revision().get();
                 var witness = retained.get(cause.basis());
-                if (witness != null) witness.checkCopy(cause, true);
+                MemoryTrace copy = copies.putIfAbsent(cause.basis(), cause);
+                if (copy != null) copy.checkCopy(cause, true);
                 var target = cause.interpretation().presentedClaim().speech().target().orElseThrow();
                 var premise = retained.get(target);
                 if (premise != null) premise.checkRetirement(cause, witness);
                 else MemoryTrace.checkReplacement(event.episode().anchor(target), witness);
             }
+            for (var episode : journal.active()) {
+                for (MemoryTrace action : history) {
+                    var speech = action.interpretation().presentedClaim().speech();
+                    if (speech.target().isEmpty() || action.id().compareTo(episode.current().id()) <= 0) continue;
+                    var anchor = episode.anchor(speech.target().get());
+                    if (anchor != null && anchor.interpretation().perceivedSource().equals(action.interpretation().perceivedSource())) {
+                        throw new IllegalArgumentException("active premise already retired by retained action");
+                    }
+                }
+            }
         }
     }
 
-    private static java.util.TreeMap<PerceptRef, MemoryTrace> validateRetainedActions(List<MemoryTrace> history) {
-        java.util.TreeMap<PerceptRef, MemoryTrace> retained = new java.util.TreeMap<>();
-        java.util.TreeSet<PerceptRef> retired = new java.util.TreeSet<>();
+    private static TreeMap<PerceptRef, MemoryTrace> validateRetainedActions(List<MemoryTrace> history) {
+        TreeMap<PerceptRef, MemoryTrace> retained = new TreeMap<>();
+        TreeSet<PerceptRef> retired = new TreeSet<>();
         for (MemoryTrace trace : history) {
             Speech speech = trace.interpretation().presentedClaim().speech();
             if (speech.target().isPresent()) {
@@ -226,9 +240,9 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
         return retained;
     }
 
-    private static void checkBases(java.util.TreeMap<PerceptRef, MemoryTrace> retained, EpistemicJournal.Episode episode) {
+    private static void checkBases(TreeMap<PerceptRef, MemoryTrace> copies, EpistemicJournal.Episode episode) {
         for (MemoryTrace carried : List.of(episode.earlier(), episode.current())) {
-            MemoryTrace visible = retained.get(carried.basis());
+            MemoryTrace visible = copies.putIfAbsent(carried.basis(), carried);
             if (visible != null) visible.checkCopy(carried, false);
         }
     }
