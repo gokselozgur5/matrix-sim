@@ -174,6 +174,39 @@ public sealed interface CausalRecord permits CausalRecord.TruthEntry,
         LEGACY_UNCLASSIFIED
     }
 
+    enum RelationMode { UNSPECIFIED, EXCLUSIVE_ALTERNATIVES }
+    enum Act { ASSERT, WITHDRAW, RECALL_CORRECTION }
+
+    /** The received act and its exact citations; none of these tags decides a revision. */
+    record Speech(Act act, Optional<PerceptRef> target, Optional<ClaimPosition> replacement)
+            implements Comparable<Speech> {
+        public Speech {
+            Objects.requireNonNull(act, "speech act");
+            Objects.requireNonNull(target, "speech target");
+            Objects.requireNonNull(replacement, "replacement position");
+            if (target.isPresent() != (act != Act.ASSERT)
+                    || replacement.isPresent() != (act == Act.RECALL_CORRECTION)) {
+                throw new IllegalArgumentException("speech fields disagree with act");
+            }
+            if (replacement.isPresent() && replacement.get().key().value().equals("unclassified")) {
+                throw new IllegalArgumentException("reserved replacement position");
+            }
+        }
+
+        public static Speech assertion() {
+            return new Speech(Act.ASSERT, Optional.empty(), Optional.empty());
+        }
+
+        @Override public int compareTo(Speech other) {
+            int order = act.compareTo(other.act);
+            if (order == 0 && target.isPresent()) order = target.get().compareTo(other.target.get());
+            if (order == 0 && replacement.isPresent()) {
+                order = replacement.get().compareTo(other.replacement.get());
+            }
+            return order;
+        }
+    }
+
     /**
      * Stable identity of the question a presentation purports to address.
      * It does not identify truth, policy, authority, consent, or audit state.
