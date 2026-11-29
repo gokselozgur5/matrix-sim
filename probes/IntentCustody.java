@@ -29,6 +29,35 @@ public final class IntentCustody {
         }
     }
 
+    private static final String MIND_CAPABILITIES = """
+            matrix.causal.CausalId.Choice#Choice(long,int) | sequence() | tick()
+            matrix.causal.CausalId.Intent#Intent(long,int) | sequence() | tick()
+            matrix.causal.CausalId.Percept#Percept(long,int) | sequence() | tick()
+            matrix.causal.CausalRecord.IntentTerms#IntentTerms(matrix.causal.CausalId.Intent,matrix.causal.CausalId.Choice,matrix.causal.CausalRecord.Subject,matrix.causal.CausalRecord.Symbol,matrix.causal.CausalRecord.Symbol,matrix.causal.CausalRecord.Principal,java.util.List<matrix.causal.CausalRecord.PerceptRef>,java.util.List<matrix.causal.CausalRecord.MemoryRef>)
+            matrix.causal.CausalRecord.MemoryRef#MemoryRef(matrix.causal.CausalRecord.Subject,long,int) | compareTo(matrix.causal.CausalRecord.MemoryRef) | revision() | sequence() | subject()
+            matrix.causal.CausalRecord.PerceptRef#PerceptRef(matrix.causal.CausalRecord.Subject,matrix.causal.CausalId.Percept) | compareTo(matrix.causal.CausalRecord.PerceptRef) | id() | subject()
+            matrix.causal.CausalRecord.Principal#Principal(matrix.causal.CausalRecord.PrincipalKind,matrix.causal.CausalRecord.Symbol) | equals(java.lang.Object) | key() | kind()
+            matrix.causal.CausalRecord.PrincipalKind#PLACE
+            matrix.causal.CausalRecord.Subject#Subject(matrix.causal.CausalRecord.Symbol) | equals(java.lang.Object) | key()
+            matrix.causal.CausalRecord.Symbol#Symbol(java.lang.String) | value()
+            matrix.causal.PerceptInputs.MindInput#subject() | tick()
+            matrix.realworld.EpistemicJournal#active()
+            matrix.realworld.EpistemicJournal.Episode#current() | earlier()
+            matrix.realworld.EpistemicJournal.EventId#revision() | sequence()
+            matrix.realworld.GoalOptions#goals()
+            matrix.realworld.GoalOptions.AnswerRequest#opening()
+            matrix.realworld.GoalOptions.CompetingPresence#CompetingPresence(matrix.realworld.GoalOptions.Presence,matrix.realworld.GoalOptions.GoalKey,matrix.realworld.GoalOptions.Presence)
+            matrix.realworld.GoalOptions.Goal#basis() | costs() | key() | value()
+            matrix.realworld.GoalOptions.GoalKey#equals(java.lang.Object) | need()
+            matrix.realworld.GoalOptions.Presence#place() | slot()
+            matrix.realworld.GoalOptions.ReservePresence#reserved()
+            matrix.realworld.MindReducer#reduce(matrix.realworld.MindState,matrix.causal.PerceptInputs.MindInput)
+            matrix.realworld.MindState#canonicalBytes() | goalOptions() | history() | journal() | motivation() | revision() | subject()
+            matrix.realworld.MindState.MemoryTrace#basis() | id()
+            matrix.realworld.Motivation#clock() | horizon(java.util.Optional<matrix.realworld.MindState.MemoryTrace>) | rows()
+            matrix.realworld.Motivation.Row#first() | key() | second()
+            """;
+
     private static final String JDK_CAPABILITIES = """
             Array#length
             java.lang.Byte#toUnsignedInt(byte)
@@ -171,8 +200,10 @@ public final class IntentCustody {
         var jdk = baseline.stream().filter(f -> f.startsWith("java.") || f.startsWith("Array#"))
                 .collect(java.util.stream.Collectors.toSet());
         check(jdk.equals(roster(JDK_CAPABILITIES)), "exact JDK departure capabilities");
-        check(baseline.containsAll(permitted) && baseline.stream().noneMatch(f -> f.startsWith("ambient-static:")),
-                "attributed production decision and absence of static state");
+        var expected = roster(MIND_CAPABILITIES);
+        expected.addAll(jdk);
+        expected.addAll(permitted);
+        check(baseline.equals(expected), "only reviewed visible inputs, value operations and decision constructors");
         check(!sourceFacts("public IntentPacket packet()", "static IssuedIntent bypass(IntentPacket p) { return new IssuedIntent(p); } public IntentPacket packet()")
                 .equals(baseline), "compiled same-package raw constructor bypass");
         String anchor = "MindState post = MindReducer.reduce(prior, input);";
