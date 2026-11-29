@@ -12,11 +12,10 @@ import java.util.Locale;
  * NOT a save-game: object resurrection is replay's job in the
  * coarse+seeded model (boot from genesis-of-epoch, re-execute).
  *
- * DIGEST = hash(snapshot bytes) holds by construction, never by
- * discipline: {@link #of} runs the one walk into the retaining
- * {@link Writer} and hashes the bytes it kept, and the Writer emits the
- * exact tagged frames DigestCalculator hashes — both sinks call
- * {@link StateFraming}, one grammar, no second serialization to drift.
+ * {@link #of} hashes the bytes it retains. The live digest and snapshot
+ * agree when both walks receive the same segments in the same order.
+ * {@link Writer} and {@link DigestCalculator} use the same tagged frames
+ * from {@link StateFraming}.
  *
  * Content questions go through {@link #sha256Hex} and
  * {@link #firstDifference}; the record's own equals stays Java's
@@ -63,20 +62,8 @@ public record Snapshot(long tick, int version, String sha256Hex, byte[] bytes) {
     }
 
     /**
-     * One walk into the retaining sink; the sha is then hashed FROM the
-     * retained bytes — not computed beside them — so the certificate
-     * cannot disagree with its own preimage. Reads the world, moves
-     * nothing, draws nothing.
-     */
-    public static Snapshot of(World world) {
-        return of(world, w -> { });
-    }
-
-    /**
-     * The full preimage: the world walk plus whatever segments the root
-     * appends after it (the D-033 realworld segment, and every future one)
-     * — the snapshot must retain exactly what the digest hashes, or
-     * hash-equals-DIGEST breaks the day a segment lands.
+     * Retains the world walk followed by the caller's additional segments.
+     * To certify the live chain, supply every appended segment in digest order.
      */
     public static Snapshot of(World world, java.util.function.Consumer<StateSink> extraSegments) {
         Writer writer = new Writer();
