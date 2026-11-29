@@ -205,9 +205,10 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
             for (var episode : journal.active()) {
                 for (MemoryTrace action : history) {
                     var speech = action.interpretation().presentedClaim().speech();
-                    if (speech.target().isEmpty() || action.id().compareTo(episode.current().id()) <= 0) continue;
+                    if (speech.target().isEmpty()) continue;
                     var anchor = episode.anchor(speech.target().get());
-                    if (anchor != null && anchor.interpretation().perceivedSource().equals(action.interpretation().perceivedSource())) {
+                    if (anchor != null && action.id().compareTo(anchor.id()) > 0
+                            && anchor.interpretation().perceivedSource().equals(action.interpretation().perceivedSource())) {
                         throw new IllegalArgumentException("active premise already retired by retained action");
                     }
                 }
