@@ -8,9 +8,22 @@ import matrix.realworld.*;
 public final class MotivatedGoals {
     private static final Subject SUBJECT = new Subject("resident");
     private static final Principal SELF = new Principal(PrincipalKind.HUMAN, SUBJECT.key());
+    private static final Principal FRIEND = new Principal(PrincipalKind.HUMAN, "friend");
     private static final Principal WORK = new Principal(PrincipalKind.INSTITUTION, "work");
     private static final Principal OFFICE = new Principal(PrincipalKind.PLACE, "office");
+    private static final Principal HOME = new Principal(PrincipalKind.PLACE, "friend-home");
+    private static int cases;
+
     private record Seen(Principal speaker, Channel channel, PresentedClaim claim, PresentedContext context) {}
+
+    private static Seen seen(Principal speaker, PresentedContext context) {
+        boolean presence = context instanceof PresentedContext.Presence;
+        var claim = new PresentedClaim(ClaimClass.STRUCTURED, new ClaimKey("question"),
+                new ClaimPosition(context.kind() == PresentedContext.Kind.MANAGE_UNAIDED ? "a" : "b"),
+                presence ? RelationMode.EXCLUSIVE_ALTERNATIVES : RelationMode.UNSPECIFIED, Speech.assertion());
+        return new Seen(speaker, speaker.equals(SELF) ? Channel.INTERNAL : Channel.TEXT, claim, context);
+    }
+
     private static Optional<ReceiptAudit> project(long tick, int sequence, Seen seen, Principal actual, boolean occluded) {
         Payload shown = new Payload("visible");
         var truth = new TruthEntry(tick, sequence, SELF, new Fact(new Symbol("fixture"), shown), actual);
@@ -32,12 +45,26 @@ public final class MotivatedGoals {
         for (int i = 0; i < seen.length; i++) audit.add(project(tick, i, seen[i], seen[i].speaker, false).orElseThrow());
         return MindReducer.reduce(prior, matrix.causal.PerceptInputs.allocate(tick, SUBJECT, audit).input());
     }
+
+    private static Seen notice(long slot) { return seen(WORK, new Notice(SUBJECT, WORK, OFFICE, slot)); }
+    private static Seen ack(long tick) { return seen(SELF, new Ack(ref(tick))); }
     private static PerceptRef ref(long tick) { return new PerceptRef(SUBJECT, new Percept(tick, 0)); }
     private static MindState birth() { return MindState.initial(SUBJECT); }
+    private static Seen appeal(PresentedContext.Kind kind) { return seen(FRIEND, new Presence(kind, SUBJECT, HOME, 6)); }
+    private static MindState day(long workSlot) {
+        MindState mind = step(step(step(birth(), seen(SELF, new Clock(4))), notice(workSlot)), ack(2));
+        mind = step(step(mind, seen(SELF, new Help(SELF, FRIEND))), seen(SELF, new Help(FRIEND, SELF)));
+        return step(mind, appeal(PresentedContext.Kind.MANAGE_UNAIDED));
+    }
+    private static void check(boolean success, String why) {
+        cases++;
+        if (!success) throw new AssertionError(why);
+    }
+
     public static void main(String[] args) {
-        var claim = PresentedClaim.structured("work", "notice");
-        var start = step(birth(), new Seen(WORK, Channel.TEXT, claim, new Notice(SUBJECT, WORK, OFFICE, 6)));
-        var accepted = step(start, new Seen(SELF, Channel.INTERNAL, claim, new Ack(ref(1))));
-        Probes.leave("VERDICT ACKNOWLEDGED_APPOINTMENT", accepted.goalOptions().goals().size() == 1);
+        var prior = day(6);
+        check(prior.goalOptions().goals().size() == 1 && prior.motivation().rows().size() == 2,
+                "ordinary commute retains agreement and reciprocal experience");
+        Probes.leave("VERDICT COMMUTE_MEMORY", cases == 1);
     }
 }
