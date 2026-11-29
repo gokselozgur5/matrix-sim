@@ -96,6 +96,48 @@ public final class EpistemicRevisions {
                 "commitment binds exact oldest event bytes");
     }
 
+    private static void residentContradictions() {
+        var ab = step(birth(), say("door", "a"), say("door", "b"));
+        var withdrawn = step(ab, revise(ref(1, 0), null));
+        var history = new ArrayList<>(withdrawn.history());
+        history.set(0, ab.history().get(0));
+        refused(() -> new MindState(SUBJECT, withdrawn.revision(), history, withdrawn.overflow(), withdrawn.journal()),
+                "retained CLOSE requires retained target retirement");
+        byte[] forged = replaceFirstWord(withdrawn.canonicalBytes(), "PREMISE_WITHDRAWN", "UNRESOLVED");
+        refused(() -> MindState.fromCanonicalBytes(forged), "decoder refuses restored retired premise");
+
+        var corrected = step(ab, revise(ref(1, 0), "c"));
+        var wrong = new ArrayList<>(corrected.history());
+        var correction = wrong.get(2);
+        wrong.set(2, new MindState.MemoryTrace(correction.id(), correction.basis(), correction.interpretation(),
+                Optional.of(say("bank", "c"))));
+        refused(() -> new MindState(SUBJECT, corrected.revision(), wrong, corrected.overflow(), corrected.journal()),
+                "correction keeps its cited claim key");
+        byte[] bytes = corrected.canonicalBytes();
+        int key = nthWord(bytes, "door", 3);
+        System.arraycopy("bank".getBytes(java.nio.charset.StandardCharsets.US_ASCII), 0, bytes, key, 4);
+        refused(() -> MindState.fromCanonicalBytes(bytes), "decoder refuses altered replacement key");
+    }
+
+    private static int nthWord(byte[] bytes, String word, int occurrence) {
+        byte[] needle = word.getBytes(java.nio.charset.StandardCharsets.US_ASCII);
+        for (int i = 4; i + needle.length <= bytes.length; i++) {
+            if (java.nio.ByteBuffer.wrap(bytes).getInt(i - 4) == needle.length
+                    && Arrays.equals(bytes, i, i + needle.length, needle, 0, needle.length) && --occurrence == 0) return i;
+        }
+        throw new AssertionError("word missing: " + word);
+    }
+
+    private static byte[] replaceFirstWord(byte[] bytes, String old, String replacement) {
+        int at = nthWord(bytes, old, 1);
+        var out = new java.io.ByteArrayOutputStream();
+        out.write(bytes, 0, at - 4);
+        out.writeBytes(java.nio.ByteBuffer.allocate(4).putInt(replacement.length()).array());
+        out.writeBytes(replacement.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        out.write(bytes, at + old.length(), bytes.length - at - old.length());
+        return out.toByteArray();
+    }
+
     private static void framesAndOrdering() {
         var empty = birth().canonicalBytes();
         for (int offset : new int[]{empty.length - 8, empty.length - 4}) {
@@ -239,6 +281,7 @@ public final class EpistemicRevisions {
         capacity(birth());
         compact();
         framesAndOrdering();
+        residentContradictions();
         boundedBytes();
     }
 
