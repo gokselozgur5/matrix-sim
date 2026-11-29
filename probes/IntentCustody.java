@@ -29,12 +29,29 @@ public final class IntentCustody {
         }
     }
 
+    private static void privateDoors() {
+        for (var type : List.of(IssuedIntent.class, IssuedIntent.Step.class, matrix.realworld.IntentPhase.class)) {
+            check(Arrays.stream(type.getDeclaredConstructors())
+                    .allMatch(c -> java.lang.reflect.Modifier.isPrivate(c.getModifiers())), "private " + type);
+        }
+        var publicMethods = Arrays.stream(IssuedIntent.class.getDeclaredMethods())
+                .filter(m -> java.lang.reflect.Modifier.isPublic(m.getModifiers()))
+                .map(java.lang.reflect.Method::toGenericString).sorted().toList();
+        check(publicMethods.equals(List.of(
+                "public byte[] matrix.realworld.IssuedIntent.canonicalBytes()",
+                "public matrix.causal.IntentPacket matrix.realworld.IssuedIntent.packet()",
+                "public static matrix.realworld.IssuedIntent matrix.realworld.IssuedIntent.restoreIssued(byte[],matrix.realworld.MindState,matrix.causal.PerceptInputs$MindInput)",
+                "public static matrix.realworld.IssuedIntent$Step matrix.realworld.IssuedIntent.step(matrix.realworld.MindState,matrix.causal.PerceptInputs$MindInput)")),
+                "issuance API roster");
+    }
+
     public static void main(String[] args) throws Exception {
         matrix.Streams.utf8();
         if (args.length != 0) {
             System.err.println("FATAL unknown argument: " + args[0]);
             System.exit(Probes.Outcome.REFUSED.code());
         }
+        privateDoors();
         caller("return IssuedIntent.step(m,i).proposal();", true);
         caller("return new IssuedIntent(p);", false);
         caller("return IssuedIntent.step(g,i);", false);
