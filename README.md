@@ -189,11 +189,11 @@ java -cp out matrix.Main --headless --ticks 600 --snapshot-at 500   # stage 3: S
 REPLAY OK seed=42 ticks=2000 links=20 commands_applied=0 births_folded=0
 AUDIT genesis seed=42 version=6 config=match
 AUDIT OK records=2 seals_paired=0
-SNAPSHOT tick=500 sha=e942d744ba8e4722068f667a50e3567421c592677c702b8b2f743f77ea009334 bytes=31024
+SNAPSHOT tick=500 sha=68c07f3c199b2782a832049622bd3f8edb2f14a4d573594683e17ecbd6ca45e6 bytes=115739
 SNAPSHOT_MATCHES_DIGEST=true
 ```
 
-Measured on `main` at `1e0e236`, seed 42 — the default when `--seed` is absent. The `SNAPSHOT` sha and its byte count are a pin on the digest walk, so every declared digest move rewrites them — and they stopped being hand-checked numbers with #967: the pair lives in `.github/canonical-snapshot`, and the litany runs this command on every push, refusing a moved pin and a `SNAPSHOT_MATCHES_DIGEST=false` verdict alike. A move that forgets this block is red before the merge button, which is the only form of doc truth that survives the next crew.
+Snapshot measured for #1697, seed 42 — the default when `--seed` is absent. The `SNAPSHOT` sha and its byte count are a pin on the digest walk, so every declared digest move rewrites them — and they stopped being hand-checked numbers with #967: the pair lives in `.github/canonical-snapshot`, and the litany runs this command on every push, refusing a moved pin and a `SNAPSHOT_MATCHES_DIGEST=false` verdict alike. A move that forgets this block is red before the merge button, which is the only form of doc truth that survives the next crew.
 
 **Scenario flags** fire a console command inside a headless run, so a scenario is reproducible without a human at the keyboard — `--sink-at T` scuttles the active ship in tick *T*'s zion slot (#119), `--sink-every N` files that same order every *N* ticks (#905), `--reload-at T` fires the Architect's reload right before tick *T* (#128; with `--chronos` the epoch seals onto the record first, written before the purge). The fleet only exists to be sunk after it launches:
 

@@ -1,6 +1,6 @@
 # The canonical digest — the seal's one home in the tree.
 #
-# sealed: 2026-08-30 #1765 crown #1766
+# sealed: 2026-11-29 #1697 D-067
 #
 # The date this value was set, so "how long has this world stood" is a READ and not a
 # walk of the log. Forty units landed in one night against this sha and nothing in the
@@ -53,4 +53,4 @@
 #
 #     git log --format=%B | grep '^Declared digest move:'
 
-5ae37ca3d81d84a3a35399940210583e13591112a22f3b7c46600dce882bde3d  seed 42, 6,000 ticks — moved by #1765 because MindState schema V3 now retains the exact visible claim class, claim key, and presented position beside each unresolved interpretation. These fields identify what was presented without declaring truth or belief. The film events and draw order are unchanged. Was 0562e4a52b58439b4b29edd76bec53ca809ee338f0d835637ccf83250a640f24; crown #1766.
+ba627638bde425d98345acbd90defc481800bf595e3eaab6922aba8172fc557b  Seed 42, 6,000 ticks. Each persistent Human now contributes the V4 policy, overflow, checkpoint commitment and journal to the world digest under D-067 (#1697).
