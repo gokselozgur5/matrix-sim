@@ -261,7 +261,7 @@ public final class PerceptReceipts {
                 .map(java.lang.reflect.RecordComponent::getName).toList();
         check("roster", "receipt-exact-visible-components", receiptFields.equals(List.of(
                 "id", "subject", "channel", "content", "presentedClaim", "perceivedSource",
-                "uncertaintyBasisPoints", "fidelity")));
+                "uncertaintyBasisPoints", "fidelity", "context")));
         for (String hidden : List.of("actual", "truth", "provenance", "audit", "delivery",
                 "outcome", "rule", "authority", "consent", "disclosure", "constraint",
                 "obligation", "reason")) {
@@ -273,7 +273,7 @@ public final class PerceptReceipts {
                                 matrix.causal.PerceptReceipts.Presentation.class
                                         .getRecordComponents())
                         .map(java.lang.reflect.RecordComponent::getName).toList()
-                        .equals(List.of("id", "uncertaintyBasisPoints", "presentedClaim")));
+                        .equals(List.of("id", "uncertaintyBasisPoints", "presentedClaim", "context")));
         check("roster", "mapper-one-public-door",
                 java.util.Arrays.stream(matrix.causal.PerceptReceipts.class.getDeclaredMethods())
                         .filter(method -> java.lang.reflect.Modifier.isPublic(method.getModifiers()))
@@ -406,6 +406,7 @@ public final class PerceptReceipts {
         Set<String> violations = new LinkedHashSet<>();
 
         Set<String> allowedCalls = Set.of(
+                "matrix.causal.PerceptReceipts.Presentation#<init>(matrix.causal.CausalId.Percept,int,matrix.causal.CausalRecord.PresentedClaim,matrix.causal.PresentedContext)",
                 "matrix.causal.CausalRecord.Speech#act()", "matrix.causal.CausalRecord.Speech#assertion()",
                 "java.lang.Enum#compareTo(java.lang.Enum)",
                 "matrix.causal.CausalRecord.PerceptRef#compareTo(matrix.causal.CausalRecord.PerceptRef)",
@@ -429,6 +430,7 @@ public final class PerceptReceipts {
                 "matrix.causal.CausalId.Percept#tick()",
                 "matrix.causal.PerceptReceipts.Presentation#id()",
                 "matrix.causal.PerceptReceipts.Presentation#uncertaintyBasisPoints()",
+                "matrix.causal.PerceptReceipts.Presentation#context()", "matrix.causal.PresentedContext#checkClaim(matrix.causal.CausalRecord.PresentedClaim)",
                 "matrix.causal.PerceptReceipts.Presentation#presentedClaim()"
                 ,"matrix.causal.CausalRecord.Symbol#compareTo(matrix.causal.CausalRecord.Symbol)"
                 ,"matrix.causal.CausalRecord.Symbol#value()"
@@ -440,10 +442,11 @@ public final class PerceptReceipts {
                 "matrix.causal.CausalRecord.ClaimKey#<init>(java.lang.String)",
                 "matrix.causal.CausalRecord.ClaimPosition#<init>(java.lang.String)",
                 "matrix.causal.CausalRecord.PresentedClaim#<init>(matrix.causal.CausalRecord.ClaimClass,matrix.causal.CausalRecord.ClaimKey,matrix.causal.CausalRecord.ClaimPosition)",
-                "matrix.causal.CausalRecord.PerceptReceipt#<init>(matrix.causal.CausalId.Percept,matrix.causal.CausalRecord.Subject,matrix.causal.CausalRecord.Channel,matrix.causal.CausalRecord.Payload,matrix.causal.CausalRecord.PresentedClaim,matrix.causal.CausalRecord.Principal,int,matrix.causal.CausalRecord.Fidelity)",
+                "matrix.causal.CausalRecord.PerceptReceipt#<init>(matrix.causal.CausalId.Percept,matrix.causal.CausalRecord.Subject,matrix.causal.CausalRecord.Channel,matrix.causal.CausalRecord.Payload,matrix.causal.CausalRecord.PresentedClaim,matrix.causal.CausalRecord.Principal,int,matrix.causal.CausalRecord.Fidelity,matrix.causal.PresentedContext)",
                 "matrix.causal.CausalRecord.ReceiptAudit#<init>(matrix.causal.CausalRecord.PerceptReceipt,matrix.causal.CausalRecord.DeliveryAttempt)"
         );
         Set<String> allowedFields = Set.of(
+                "matrix.causal.PresentedContext#NONE",
                 "matrix.causal.CausalRecord.RelationMode#UNSPECIFIED", "matrix.causal.CausalRecord.Act#ASSERT",
                 "matrix.causal.CausalRecord.Act#RECALL_CORRECTION", "matrix.causal.CausalRecord.Speech#act",
                 "matrix.causal.CausalRecord.Speech#target", "matrix.causal.CausalRecord.Speech#replacement",
@@ -465,6 +468,7 @@ public final class PerceptReceipts {
                 "matrix.causal.PerceptReceipts#<init>()",
                 "matrix.causal.PerceptReceipts#project(matrix.causal.CausalRecord.DeliveryAttempt,java.util.Optional)",
                 "matrix.causal.PerceptReceipts.Presentation#<init>(matrix.causal.CausalId.Percept,int,matrix.causal.CausalRecord.PresentedClaim)",
+                "matrix.causal.PerceptReceipts.Presentation#<init>(matrix.causal.CausalId.Percept,int,matrix.causal.CausalRecord.PresentedClaim,matrix.causal.PresentedContext)",
                 "matrix.causal.CausalRecord.ClaimKey#<init>(matrix.causal.CausalRecord.Symbol)",
                 "matrix.causal.CausalRecord.ClaimKey#<init>(java.lang.String)",
                 "matrix.causal.CausalRecord.ClaimKey#compareTo(matrix.causal.CausalRecord.ClaimKey)",
@@ -584,9 +588,12 @@ public final class PerceptReceipts {
                             violations.add("construction " + element);
                         } else if (key(executable, types).startsWith(
                                 "matrix.causal.CausalRecord.PerceptReceipt#<init>")) {
-                            if (node.getArguments().size() != 8) {
+                            if (node.getArguments().size() != 9) {
                                 violations.add("percept constructor arity");
                             } else {
+                                Element context = trees.getElement(new TreePath(getCurrentPath(), node.getArguments().get(8)));
+                                if (!(context instanceof ExecutableElement accessor) || !key(accessor, types).equals(
+                                        "matrix.causal.PerceptReceipts.Presentation#context()")) violations.add("context handoff");
                                 TreePath claimPath = new TreePath(getCurrentPath(),
                                         node.getArguments().get(4));
                                 Element claimElement = trees.getElement(claimPath);
@@ -658,6 +665,8 @@ public final class PerceptReceipts {
                 .collect(java.util.stream.Collectors.toSet());
         Set<String> expectedPresentationExecutables = Set.of(
                 "matrix.causal.PerceptReceipts.Presentation#<init>(matrix.causal.CausalId.Percept,int,matrix.causal.CausalRecord.PresentedClaim)->void:[public]:typeparams=0",
+                "matrix.causal.PerceptReceipts.Presentation#<init>(matrix.causal.CausalId.Percept,int,matrix.causal.CausalRecord.PresentedClaim,matrix.causal.PresentedContext)->void:[public]:typeparams=0",
+                "matrix.causal.PerceptReceipts.Presentation#context()->matrix.causal.PresentedContext:[public]:typeparams=0",
                 "matrix.causal.PerceptReceipts.Presentation#toString()->java.lang.String:[public, final]:typeparams=0",
                 "matrix.causal.PerceptReceipts.Presentation#hashCode()->int:[public, final]:typeparams=0",
                 "matrix.causal.PerceptReceipts.Presentation#equals(java.lang.Object)->boolean:[public, final]:typeparams=0",
@@ -681,10 +690,10 @@ public final class PerceptReceipts {
                     .toList().equals(List.of(
                             "id:matrix.causal.CausalId.Percept",
                             "uncertaintyBasisPoints:int",
-                            "presentedClaim:matrix.causal.CausalRecord.PresentedClaim"))
+                            "presentedClaim:matrix.causal.CausalRecord.PresentedClaim", "context:matrix.causal.PresentedContext"))
                 && presentation.getEnclosedElements().stream()
                     .filter(element -> element.getKind().isField())
-                    .allMatch(field -> Set.of("id", "uncertaintyBasisPoints", "presentedClaim")
+                    .allMatch(field -> Set.of("id", "uncertaintyBasisPoints", "presentedClaim", "context")
                             .contains(field.getSimpleName().toString())
                             && field.getModifiers().containsAll(
                                     Set.of(Modifier.PRIVATE, Modifier.FINAL)));
