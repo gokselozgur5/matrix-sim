@@ -24,13 +24,13 @@ final class MotivationTransition {
         var target = current.interpretation().presentedClaim().speech().target();
         if (target.isPresent()) {
             Principal source = current.interpretation().perceivedSource();
-            retained.values().removeIf(row -> retires(row, target.get(), source));
-            proposed.values().removeIf(row -> retires(row, target.get(), source));
+            removeRetired(retained, target.get(), source);
+            removeRetired(proposed, target.get(), source);
         } else if (context(current) instanceof PresentedContext.Clock sample && firstPerson(current)) {
             if (sample.reading() <= horizon(clock)) return;
             clock = Optional.of(current);
-            retained.values().removeIf(row -> expired(row.first()));
-            proposed.values().removeIf(row -> expired(row.first()));
+            removeExpired(retained);
+            removeExpired(proposed);
         } else if (context(current) instanceof PresentedContext.Ack || context(current) instanceof PresentedContext.Help) {
             for (int i = history.size() - 1; i >= 0; i--) {
                 MemoryTrace partner = history.get(i);
@@ -46,6 +46,14 @@ final class MotivationTransition {
 
     private boolean expired(MemoryTrace trace) {
         return context(trace) instanceof PresentedContext.Notice notice && horizon(clock) > notice.slot();
+    }
+
+    private void removeExpired(TreeMap<ValueKey, Row> rows) {
+        for (Row row : List.copyOf(rows.values())) if (expired(row.first())) rows.remove(row.key());
+    }
+
+    private static void removeRetired(TreeMap<ValueKey, Row> rows, PerceptRef target, Principal source) {
+        for (Row row : List.copyOf(rows.values())) if (retires(row, target, source)) rows.remove(row.key());
     }
 
     private static boolean retires(Row row, PerceptRef target, Principal source) {

@@ -45,10 +45,11 @@ public record Motivation(List<Row> rows, Optional<MemoryTrace> clock, MindState.
             if (last != null && last.compareTo(key) >= 0) throw new IllegalArgumentException("unordered acquired values");
             last = key;
         }
-        clock.ifPresent(trace -> {
+        if (clock.isPresent()) {
+            MemoryTrace trace = clock.get();
             if (!original(trace) || !firstPerson(trace) || !(context(trace) instanceof PresentedContext.Clock))
                 throw new IllegalArgumentException("invalid perceived time basis");
-        });
+        }
         Objects.requireNonNull(disposition);
     }
 
@@ -82,6 +83,6 @@ public record Motivation(List<Row> rows, Optional<MemoryTrace> clock, MindState.
     }
 
     static long horizon(Optional<MemoryTrace> clock) {
-        return clock.map(trace -> ((PresentedContext.Clock) context(trace)).reading()).orElse(-1L);
+        return clock.isPresent() ? ((PresentedContext.Clock) context(clock.get())).reading() : -1L;
     }
 }
