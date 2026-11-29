@@ -32,8 +32,13 @@ public final class MotivatedGoals {
     }
 
     static Optional<ReceiptAudit> project(long tick, int sequence, Seen seen, Principal actual, boolean occluded) {
+        return project(tick, sequence, seen, actual, occluded, new Fact(new Symbol("fixture"), new Payload("visible")));
+    }
+
+    static Optional<ReceiptAudit> project(long tick, int sequence, Seen seen, Principal actual, boolean occluded,
+                                         Fact hidden) {
         Payload shown = new Payload("visible");
-        var truth = new TruthEntry(tick, sequence, SELF, new Fact(new Symbol("fixture"), shown), actual);
+        var truth = new TruthEntry(tick, sequence, SELF, hidden, actual);
         boolean full = actual.equals(seen.speaker);
         var attempt = new DeliveryAttempt(tick, sequence, SUBJECT, seen.channel, actual, seen.speaker, truth,
                 occluded ? Fidelity.NONE : full ? Fidelity.FULL : Fidelity.PARTIAL,

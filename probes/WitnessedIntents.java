@@ -78,10 +78,34 @@ public final class WitnessedIntents {
         check(false, reason);
     }
 
+    private static void hiddenTwins() {
+        var prior = MotivatedGoals.day(6);
+        byte[] first = null;
+        ReceiptAudit previous = null;
+        for (int twin = 0; twin < 2; twin++) {
+            var actual = new Principal(PrincipalKind.MACHINE, "hidden-" + twin);
+            var hidden = new Fact(new Symbol("truth"), new Payload("private-" + twin));
+            var request = MotivatedGoals.project(7, twin, REQUEST, actual, false, hidden).orElseThrow();
+            var departure = MotivatedGoals.project(8, twin, clock(6), actual, false, hidden).orElseThrow();
+            var heard = IssuedIntent.step(prior, PerceptInputs.allocate(7, SUBJECT, List.of(request)).input()).mind();
+            if (twin == 0) heard.goalOptions().toString();
+            var cue = PerceptInputs.allocate(8, SUBJECT, List.of(departure)).input();
+            byte[] decision = IntentPhase.batch(8, List.of(new IntentPhase.Transition(heard, cue)))
+                    .proposals().get(0).canonicalBytes();
+            if (first != null) {
+                check(!previous.delivery().equals(departure.delivery()), "distinct audits");
+                check(Arrays.equals(first, decision), "hidden origin, truth, sequence and observer twins");
+            }
+            first = decision;
+            previous = departure;
+        }
+    }
+
     public static void main(String[] args) {
         matrix.Streams.utf8();
         day();
         rolesAndRestore();
+        hiddenTwins();
         Probes.leave("VERDICT WITNESSED_INTENTS_HELD cases=" + cases + " cases_none=0", cases > 0);
     }
 }
