@@ -249,9 +249,8 @@ one final receipt. After allocation, retransmission is idempotent only by the
 scoped `(Subject, Percept)` identity: an exact repeat is retained once, while a
 conflicting value under the same identity is refused. `MindInput.canonical()`
 length-prefixes text by UTF-8 byte count and is the sole immutable handoff a
-future reducer may consume. Thus hidden-audit twins produce byte-identical
-ingress; #1695 and #1699 still owe the corresponding production reducer and
-intent equality proofs rather than borrowing a toy implementation here.
+mind reducer consumes. Hidden-audit twins produce byte-identical visible
+input and mind transitions. #1699 owns the corresponding intent proof.
 
 The eighth seam is the first real but deliberately narrow mind transition
 (#1695). `MindReducer` consumes only prior `MindState` and one complete ordered
@@ -262,6 +261,17 @@ that interpretation `UNRESOLVED`: presented content is not thereby true,
 believed, deceptive, consented to, resisted or persuasive. The 64-trace bound
 evicts only oldest prior traces and never part of the current batch. Live
 presentation, allocation and Human installation remain an explicit later seam.
+
+D-067 (#1697) makes epistemic tension a binary relation between explicit
+exclusive alternatives. The pure reducer chooses the newest available
+opposing assertion before appending each receipt. An OPEN carries both bases.
+A source-matched withdrawal or correction retires its exact target and closes
+every episode anchored to it. A correction then attempts its replacement
+against the surviving assertions. Each input may retain 32 active episodes.
+A whole candidate set that exceeds the remaining capacity leaves its receipt
+marked `CAPACITY_BLOCKED`. The 128-event journal folds older events into a
+checkpoint and a SHA-256 prefix commitment. MindState V4 snapshots preserve
+that bounded evidence and reconstruct the same next transition.
 
 ## Sequence — jack-in and the death rule
 

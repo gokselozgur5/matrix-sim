@@ -25,4 +25,4 @@
 # stale number on the front page — which is what it was, twice, while every lock stayed
 # green (#865, #961). The move history is `git log -p -- .github/canonical-snapshot`.
 
-68c07f3c199b2782a832049622bd3f8edb2f14a4d573594683e17ecbd6ca45e6 115739  Seed 42, tick 500. Each of the 980 resident minds adds its 56-byte empty epistemic frame under D-067 (#1697).
+68c07f3c199b2782a832049622bd3f8edb2f14a4d573594683e17ecbd6ca45e6 115739  Seed 42, tick 500. The V4 suffix adds 56 mind bytes for each of 196 persistent Humans. Each byte occupies a five-byte tagged integer in the snapshot, adding 54,880 bytes under D-067 (#1697).
