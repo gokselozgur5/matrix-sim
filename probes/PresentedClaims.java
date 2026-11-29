@@ -132,7 +132,7 @@ public final class PresentedClaims {
                 !baseInput.canonical().equals(positionInput.canonical()));
         check("independent-mind-input-v2",
                 baseInput.canonical().equals(independent(baseInput)));
-        check("schema-v2", baseInput.canonical().startsWith("mind-input/2;"));
+        check("schema-v3", baseInput.canonical().startsWith("mind-input/3;"));
         check("claim-in-mind-bytes", contains(MindReducer.reduce(
                 MindState.initial(a.subject()), baseInput).canonicalBytes(), "door.state"));
         check("position-in-mind-bytes", contains(MindReducer.reduce(
@@ -267,7 +267,7 @@ public final class PresentedClaims {
     }
 
     private static String independent(PerceptInputs.MindInput input) {
-        StringBuilder out = new StringBuilder("mind-input/2;");
+        StringBuilder out = new StringBuilder("mind-input/3;");
         number(out, input.tick()); word(out, input.subject().key().value());
         number(out, input.receipts().size());
         for (CausalRecord.PerceptReceipt receipt : input.receipts()) {
@@ -279,6 +279,14 @@ public final class PresentedClaims {
             word(out, receipt.presentedClaim().claimClass().name());
             word(out, receipt.presentedClaim().claim().key().value());
             word(out, receipt.presentedClaim().position().key().value());
+            word(out, receipt.presentedClaim().relation().name());
+            var speech = receipt.presentedClaim().speech();
+            word(out, speech.act().name());
+            speech.target().ifPresent(target -> {
+                word(out, target.subject().key().value());
+                word(out, target.id().canonical());
+            });
+            speech.replacement().ifPresent(position -> word(out, position.key().value()));
         }
         return out.toString();
     }

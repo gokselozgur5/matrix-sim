@@ -401,11 +401,15 @@ public final class PerceptReceipts {
                 "matrix.causal.PerceptReceipts.Presentation",
                 "matrix.causal.CausalRecord.ClaimKey",
                 "matrix.causal.CausalRecord.ClaimPosition",
-                "matrix.causal.CausalRecord.PresentedClaim");
+                "matrix.causal.CausalRecord.PresentedClaim", "matrix.causal.CausalRecord.Speech");
         Set<String> seenTypes = new HashSet<>();
         Set<String> violations = new LinkedHashSet<>();
 
         Set<String> allowedCalls = Set.of(
+                "matrix.causal.CausalRecord.Speech#act()", "matrix.causal.CausalRecord.Speech#assertion()",
+                "java.lang.Enum#compareTo(java.lang.Enum)",
+                "matrix.causal.CausalRecord.PerceptRef#compareTo(matrix.causal.CausalRecord.PerceptRef)",
+                "matrix.causal.CausalRecord.ClaimPosition#compareTo(matrix.causal.CausalRecord.ClaimPosition)",
                 "java.lang.Object#<init>()",
                 "java.lang.Record#<init>()",
                 "java.lang.String#equals(java.lang.Object)",
@@ -430,6 +434,7 @@ public final class PerceptReceipts {
                 ,"matrix.causal.CausalRecord.Symbol#value()"
         );
         Set<String> allowedConstructors = Set.of(
+                "matrix.causal.CausalRecord.Speech#<init>(matrix.causal.CausalRecord.Act,java.util.Optional,java.util.Optional)",
                 "java.lang.IllegalArgumentException#<init>(java.lang.String)",
                 "matrix.causal.CausalRecord.Symbol#<init>(java.lang.String)",
                 "matrix.causal.CausalRecord.ClaimKey#<init>(java.lang.String)",
@@ -439,6 +444,9 @@ public final class PerceptReceipts {
                 "matrix.causal.CausalRecord.ReceiptAudit#<init>(matrix.causal.CausalRecord.PerceptReceipt,matrix.causal.CausalRecord.DeliveryAttempt)"
         );
         Set<String> allowedFields = Set.of(
+                "matrix.causal.CausalRecord.RelationMode#UNSPECIFIED", "matrix.causal.CausalRecord.Act#ASSERT",
+                "matrix.causal.CausalRecord.Act#RECALL_CORRECTION", "matrix.causal.CausalRecord.Speech#act",
+                "matrix.causal.CausalRecord.Speech#target", "matrix.causal.CausalRecord.Speech#replacement",
                 "matrix.causal.CausalRecord.DeliveryOutcome#OCCLUDED",
                 "matrix.causal.CausalRecord.Channel#NO_SIGNAL",
                 "matrix.causal.CausalRecord.ClaimClass#STRUCTURED",
@@ -450,6 +458,10 @@ public final class PerceptReceipts {
                 "matrix.causal.CausalRecord.PresentedClaim#position"
         );
         Set<String> exactSourceExecutables = Set.of(
+                "matrix.causal.CausalRecord.Speech#<init>(matrix.causal.CausalRecord.Act,java.util.Optional,java.util.Optional)",
+                "matrix.causal.CausalRecord.Speech#assertion()",
+                "matrix.causal.CausalRecord.Speech#compareTo(matrix.causal.CausalRecord.Speech)",
+                "matrix.causal.CausalRecord.PresentedClaim#<init>(matrix.causal.CausalRecord.ClaimClass,matrix.causal.CausalRecord.ClaimKey,matrix.causal.CausalRecord.ClaimPosition,matrix.causal.CausalRecord.RelationMode,matrix.causal.CausalRecord.Speech)",
                 "matrix.causal.PerceptReceipts#<init>()",
                 "matrix.causal.PerceptReceipts#project(matrix.causal.CausalRecord.DeliveryAttempt,java.util.Optional)",
                 "matrix.causal.PerceptReceipts.Presentation#<init>(matrix.causal.CausalId.Percept,int,matrix.causal.CausalRecord.PresentedClaim)",
