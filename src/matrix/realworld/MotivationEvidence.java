@@ -50,6 +50,11 @@ final class MotivationEvidence {
                 }
             }
         }
+        if (motivation.clock().isPresent()) evidence.checkChronology(motivation.clock().get());
+        for (var row : motivation.rows()) {
+            evidence.checkChronology(row.first());
+            evidence.checkChronology(row.second());
+        }
         for (MemoryTrace trace : evidence.percepts.values()) {
             if (!trace.id().subject().equals(subject) || !trace.basis().subject().equals(subject)
                     || trace.id().revision() > revision) throw new IllegalArgumentException("evidence outside mind");
@@ -57,6 +62,23 @@ final class MotivationEvidence {
                     && (sample.reading() > horizon || sample.reading() == horizon
                     && trace.id().compareTo(motivation.clock().orElseThrow().id()) < 0))
                 throw new IllegalArgumentException("perceived clock disagrees with surviving observations");
+        }
+    }
+
+    private void checkChronology(MemoryTrace carried) {
+        if (carried.id().sequence() != carried.basis().id().sequence()
+                || carried.id().sequence() >= MindState.MAX_HISTORY_V1)
+            throw new IllegalArgumentException("carried occurrence has impossible local sequence");
+        for (MemoryTrace known : percepts.values()) {
+            long revisions = carried.id().revision() - known.id().revision();
+            long ticks = carried.basis().id().tick() - known.basis().id().tick();
+            if (revisions == 0) {
+                if (ticks != 0 || Integer.compare(carried.id().sequence(), known.id().sequence())
+                        != Integer.compare(carried.basis().id().sequence(), known.basis().id().sequence()))
+                    throw new IllegalArgumentException("inconsistent same-input occurrence order");
+            } else if ((revisions > 0 && ticks < revisions) || (revisions < 0 && ticks > revisions)) {
+                throw new IllegalArgumentException("carried occurrence contradicts known chronology");
+            }
         }
     }
 
