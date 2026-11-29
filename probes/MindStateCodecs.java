@@ -459,6 +459,20 @@ public final class MindStateCodecs {
         }.scan(unit, null);
 
         Set<String> allowedCalls = Set.of(
+                "java.util.List#of(java.lang.Object,java.lang.Object)",
+                "java.util.Optional#equals(java.lang.Object)",
+                "java.util.TreeMap#get(java.lang.Object)",
+                "java.util.TreeMap#values()",
+                "java.util.TreeSet#add(java.lang.Object)",
+                "java.util.TreeSet#contains(java.lang.Object)",
+                "matrix.causal.CausalRecord.MemoryRef#equals(java.lang.Object)",
+                "matrix.realworld.EpistemicJournal.Episode#earlier()",
+                "matrix.realworld.MindState.InterpretationV1#channel()",
+                "matrix.realworld.MindState.InterpretationV1#equals(java.lang.Object)",
+                "matrix.realworld.MindState.InterpretationV1#presentedContent()",
+                "matrix.realworld.MindState.InterpretationV1#presentedFidelity()",
+                "matrix.realworld.MindState.InterpretationV1#uncertaintyBasisPoints()",
+                "matrix.realworld.MindState.MemoryTrace#replacementAssertion()",
                 "java.lang.Math#addExact(int,int)",
                 "java.util.HexFormat#formatHex(byte[],int,int)",
                 "java.util.HexFormat#of()",
@@ -532,11 +546,18 @@ public final class MindStateCodecs {
                 "java.util.List#size()", "java.util.List#copyOf(java.util.Collection)",
                 "java.util.Objects#requireNonNull(java.lang.Object,java.lang.String)");
         Set<String> allowedNews = Set.of(
+                "java.util.TreeMap#<init>(java.util.SortedMap)",
+                "java.util.TreeSet#<init>()",
                 "java.util.TreeMap#<init>()",
                 "java.lang.IllegalArgumentException#<init>(java.lang.String)",
                 "java.lang.IllegalArgumentException#<init>(java.lang.String,java.lang.Throwable)",
                 "java.util.ArrayList#<init>(int)");
         Set<String> allowedFields = Set.of(
+                "matrix.causal.CausalRecord.Act#WITHDRAW",
+                "matrix.realworld.EpistemicJournal#checkpoint",
+                "matrix.realworld.EpistemicJournal#events",
+                "matrix.realworld.MindState.MemoryTrace#basis",
+                "matrix.realworld.MindState.MemoryTrace#id",
                 "matrix.causal.CausalRecord.Act#ASSERT",
                 "matrix.causal.CausalRecord.Act#RECALL_CORRECTION",
                 "matrix.causal.CausalRecord.Act#class",
@@ -626,7 +647,6 @@ public final class MindStateCodecs {
                     "java.util.List#get(int)",
                     "java.util.List#of(java.lang.Object)",
                     "java.util.TreeMap#containsKey(java.lang.Object)",
-                    "java.util.TreeMap#values()",
                     "matrix.causal.CausalId.Percept#sequence()",
                     "matrix.causal.CausalId.Percept#tick()",
                     "matrix.causal.CausalRecord.MemoryRef#sequence()",
@@ -645,16 +665,10 @@ public final class MindStateCodecs {
                     "matrix.causal.PerceptInputs.MindInput#subject()",
                     "matrix.causal.PerceptInputs.MindInput#tick()",
                     "matrix.realworld.EpistemicJournal.Checkpoint#commitment()",
-                    "matrix.realworld.EpistemicJournal.Episode#earlier()",
                     "matrix.realworld.MindState#history()",
                     "matrix.realworld.MindState#journal()",
                     "matrix.realworld.MindState#revision()",
-                    "matrix.realworld.MindState#subject()",
-                    "matrix.realworld.MindState.InterpretationV1#channel()",
-                    "matrix.realworld.MindState.InterpretationV1#presentedContent()",
-                    "matrix.realworld.MindState.InterpretationV1#presentedFidelity()",
-                    "matrix.realworld.MindState.InterpretationV1#uncertaintyBasisPoints()",
-                    "matrix.realworld.MindState.MemoryTrace#replacementAssertion()"));
+                    "matrix.realworld.MindState#subject()"));
             allowedNews = new java.util.HashSet<>(allowedNews);
             allowedNews.addAll(Set.of(
                     "java.io.ByteArrayOutputStream#<init>()",
@@ -665,19 +679,14 @@ public final class MindStateCodecs {
             allowedFields = new java.util.HashSet<>(allowedFields);
             allowedFields.addAll(Set.of(
                     "java.nio.charset.StandardCharsets#US_ASCII",
-                    "matrix.causal.CausalRecord.Act#WITHDRAW",
                     "matrix.causal.CausalRecord.PerceptReceipt#id",
                     "matrix.causal.CausalRecord.PerceptReceipt#subject",
-                    "matrix.realworld.EpistemicJournal#checkpoint",
-                    "matrix.realworld.EpistemicJournal#events",
                     "matrix.realworld.EpistemicRevision#active",
                     "matrix.realworld.EpistemicRevision#events",
                     "matrix.realworld.EpistemicRevision#history",
                     "matrix.realworld.EpistemicRevision#overflow",
                     "matrix.realworld.MindState.EpistemicStatus#CAPACITY_BLOCKED",
                     "matrix.realworld.MindState.EpistemicStatus#UNRESOLVED",
-                    "matrix.realworld.MindState.MemoryTrace#basis",
-                    "matrix.realworld.MindState.MemoryTrace#id",
                     "matrix.realworld.MindState.Overflow#CAPACITY_BLOCKED",
                     "matrix.realworld.MindState.Overflow#NONE"));
         }
