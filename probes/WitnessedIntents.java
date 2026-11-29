@@ -236,6 +236,49 @@ public final class WitnessedIntents {
         refused(() -> IssuedIntent.restoreIssued(IntentPacketCodec.encode(chosen), retired, input(9, clock(6))), "retired basis");
     }
 
+    private static void maximumFrame() {
+        var mind = MotivatedGoals.day(6);
+        for (int i = 1; i < IntentPacket.MAX_DISPLACED; i++) {
+            mind = MotivatedGoals.step(mind, MotivatedGoals.notice(6));
+            mind = MotivatedGoals.step(mind, MotivatedGoals.ack(mind.revision()));
+        }
+        var prior = MotivatedGoals.step(mind, REQUEST);
+        var cue = input(prior.revision() + 1, clock(6));
+        var issued = IssuedIntent.step(prior, cue).proposal().orElseThrow();
+        var packet = issued.packet();
+        check(packet.occurrences().size() == 67 && packet.displaced().size() == 31, "maximum role and cost table");
+        check(packet.displaced().stream().allMatch(c -> c.place().equals(MotivatedGoals.OFFICE))
+                && packet.purpose().reservation() == ((IntentPurpose.Assistance) packet.purpose()).request(),
+                "all competing costs share the selected reservation");
+        byte[] bytes = issued.canonicalBytes();
+        check(bytes.length < IntentPacketCodec.MAX_BYTES && IntentPacketCodec.decode(bytes).equals(packet),
+                "bounded maximum frame roundtrip");
+        check(Arrays.equals(bytes, IssuedIntent.restoreIssued(bytes, prior, cue).canonicalBytes()), "maximum replay");
+        refused(() -> IntentPacketCodec.decode(new byte[65537]), "oversized packet");
+        refused(() -> IntentPacketCodec.decode(Arrays.copyOf(bytes, bytes.length + 1)), "trailing byte");
+        for (int length = 0; length < bytes.length; length++) {
+            byte[] cut = Arrays.copyOf(bytes, length);
+            try { IntentPacketCodec.decode(cut); throw new AssertionError("truncation at " + length); }
+            catch (IllegalArgumentException expected) { }
+        }
+        check(true, "every proper prefix rejected");
+        var repeated = new ArrayList<>(packet.occurrences());
+        repeated.set(1, repeated.get(0));
+        refused(() -> resized(packet, repeated, packet.clock(), packet.purpose(), packet.displaced()), "duplicate occurrence");
+        var missing = new ArrayList<>(packet.displaced());
+        missing.remove(0);
+        refused(() -> resized(packet, packet.occurrences(), packet.clock(), packet.purpose(), missing), "unused basis");
+        Collections.reverse(missing);
+        refused(() -> resized(packet, packet.occurrences(), packet.clock(), packet.purpose(), missing), "out-of-order costs");
+        int count = 4 + 1 + SUBJECT.key().value().length() + 16 + 32 + 1 + 1 + packet.target().key().value().length() + 8;
+        byte[] excessive = bytes.clone();
+        excessive[count] = 68;
+        refused(() -> IntentPacketCodec.decode(excessive), "occurrence count before allocation");
+        byte[] badRole = bytes.clone();
+        badRole[count + 1 + 24 * 67] = (byte) 200;
+        refused(() -> IntentPacketCodec.decode(badRole), "clock index outside table");
+    }
+
     public static void main(String[] args) {
         matrix.Streams.utf8();
         day();
@@ -247,6 +290,7 @@ public final class WitnessedIntents {
         provisionalActs();
         scopedOrder();
         forgedPossibilities();
+        maximumFrame();
         Probes.leave("VERDICT WITNESSED_INTENTS_HELD cases=" + cases + " cases_none=0", cases > 0);
     }
 }
