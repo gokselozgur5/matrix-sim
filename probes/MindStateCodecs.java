@@ -42,7 +42,7 @@ public final class MindStateCodecs {
                         + " future_fail=" + futureFail + " source_fail=" + sourceFail
                         + " source_red=" + sourceRed,
                 cases > 0 && roundtripFail + refusalFail + futureFail + sourceFail == 0
-                        && sourceRed == 11);
+                        && sourceRed == 14);
     }
 
     private static void roundTrips() {
@@ -187,6 +187,12 @@ public final class MindStateCodecs {
     }
 
     private static void sourceMutants(Path root) throws Exception {
+        targetSourceRed(root, "revision-helper-ambient", "matrix/realworld/EpistemicRevision.java",
+                "MemoryTrace cited = null;", "System.getProperty(\"hidden.truth\"); MemoryTrace cited = null;");
+        targetSourceRed(root, "compaction-helper-clock", "matrix/realworld/EpistemicJournal.java",
+                "Event oldest = retained.removeFirst();", "System.nanoTime(); Event oldest = retained.removeFirst();");
+        targetSourceRed(root, "journal-codec-helper-ambient", "matrix/realworld/EpistemicCodec.java",
+                "String commitment = in.readCommitment();", "System.getenv(\"TRUTH\"); String commitment = in.readCommitment();");
         sourceRed(root, "system-property", "int schema = in.readInt(\"schema\");",
                 "System.getProperty(\"matrix.codec\");\n        int schema = in.readInt(\"schema\");", "");
         sourceRed(root, "nano-time", "int schema = in.readInt(\"schema\");",
