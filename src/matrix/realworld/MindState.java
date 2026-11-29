@@ -25,6 +25,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import matrix.causal.PresentedContext;
 import matrix.causal.CausalRecord.Act;
 import matrix.causal.CausalRecord.RelationMode;
 import matrix.causal.CausalRecord.Speech;
@@ -40,7 +41,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
     }
 
     public static final int MAX_HISTORY_V1 = 64;
-    private static final int SCHEMA_V4 = 4;
+    private static final int SCHEMA_V5 = 5;
 
     /** V1 deliberately records an unresolved visible presentation, not a truth verdict. */
     public record InterpretationV1(Channel channel, Payload presentedContent,
@@ -48,8 +49,16 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
                                    int uncertaintyBasisPoints,
                                    Fidelity presentedFidelity,
                                    EpistemicStatus status,
-                                   PresentedClaim presentedClaim) {
+                                   PresentedClaim presentedClaim, PresentedContext context) {
+        public InterpretationV1(Channel channel, Payload presentedContent, Principal perceivedSource,
+                                int uncertaintyBasisPoints, Fidelity presentedFidelity, EpistemicStatus status,
+                                PresentedClaim presentedClaim) {
+            this(channel, presentedContent, perceivedSource, uncertaintyBasisPoints, presentedFidelity,
+                    status, presentedClaim, PresentedContext.NONE);
+        }
+
         public InterpretationV1 {
+            Objects.requireNonNull(context, "interpretation context").checkClaim(presentedClaim);
             Objects.requireNonNull(channel, "interpretation channel");
             Objects.requireNonNull(presentedContent, "interpretation content");
             Objects.requireNonNull(perceivedSource, "interpretation perceived source");
@@ -139,7 +148,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
             InterpretationV1 old = interpretation;
             return new MemoryTrace(id, basis, new InterpretationV1(old.channel(), old.presentedContent(),
                     old.perceivedSource(), old.uncertaintyBasisPoints(), old.presentedFidelity(),
-                    status, old.presentedClaim()), replacementAssertion);
+                    status, old.presentedClaim(), old.context()), replacementAssertion);
         }
     }
 
@@ -268,7 +277,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
     /**
      * Reconstructs exactly one value written by {@link #canonicalBytes()}.
      *
-     * <p>This is deliberately a V4 value codec, not a Human or world restore
+     * <p>This is deliberately a V5 value codec, not a Human or world restore
      * operation. It neither migrates earlier schemas nor accepts fields that
      * a future MindState may add. Every decoded component passes through the
      * same causal-value and MindState constructors as an in-memory value.
@@ -276,7 +285,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
     public static MindState fromCanonicalBytes(byte[] canonical) {
         Reader in = new Reader(Objects.requireNonNull(canonical, "canonical mind bytes"));
         int schema = in.readInt("schema");
-        if (schema != SCHEMA_V4) {
+        if (schema != SCHEMA_V5) {
             throw new IllegalArgumentException("unsupported MindState schema: " + schema);
         }
 
@@ -301,7 +310,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
     /** Exact schema-versioned bytes; each call returns a fresh array. */
     public byte[] canonicalBytes() {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        writeInt(out, SCHEMA_V4);
+        writeInt(out, SCHEMA_V5);
         writeWord(out, subject.key().value());
         writeLong(out, revision);
         writeInt(out, history.size());
@@ -341,7 +350,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
                 new PerceptRef(basisSubject,
                         new Percept(perceptTick, perceptSequence)),
                 new InterpretationV1(channel, content, perceivedSource,
-                        uncertainty, fidelity, status, claim), replacement);
+                        uncertainty, fidelity, status, claim, ContextCodec.read(in)), replacement);
     }
 
     static void writeTrace(ByteArrayOutputStream out, MemoryTrace trace) {
@@ -362,6 +371,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
         writeClaim(out, interpretation.presentedClaim());
         writeInt(out, trace.replacementAssertion().isPresent() ? 1 : 0);
         if (trace.replacementAssertion().isPresent()) writeClaim(out, trace.replacementAssertion().get());
+        ContextCodec.write(out, interpretation.context());
     }
 
     private static PresentedClaim readClaim(Reader in) {
@@ -409,7 +419,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
         writeInt(out, (int) (value >>> 32)); writeInt(out, (int) value);
     }
 
-    /** A bounded, forward-only reader for the closed V4 frame. */
+    /** A bounded, forward-only reader for the closed V5 frame. */
     static final class Reader {
         private static final int MAX_SYMBOL_BYTES = 64;
         // Payload permits 4,096 UTF-16 units; three UTF-8 bytes per unit is its maximum.

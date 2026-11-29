@@ -37,7 +37,7 @@ public final class MindReducer {
                             receipt.channel(), receipt.content(), receipt.perceivedSource(),
                             receipt.uncertaintyBasisPoints(), receipt.fidelity(),
                             MindState.EpistemicStatus.UNRESOLVED,
-                            receipt.presentedClaim())));
+                            receipt.presentedClaim(), receipt.context())));
         }
         return new MindState(prior.subject(), revision, working.history,
                 working.overflow, prior.journal().append(working.events));
