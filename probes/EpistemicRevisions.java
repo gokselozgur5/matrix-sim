@@ -64,6 +64,34 @@ public final class EpistemicRevisions {
         return state;
     }
 
+    private static void framesAndOrdering() {
+        var empty = birth().canonicalBytes();
+        for (int offset : new int[]{empty.length - 8, empty.length - 4}) {
+            int bound = offset == empty.length - 8 ? 32 : 128;
+            for (int value : new int[]{-1, bound + 1, Integer.MAX_VALUE}) {
+                byte[] bad = empty.clone();
+                java.nio.ByteBuffer.wrap(bad).putInt(offset, value);
+                refused(() -> MindState.fromCanonicalBytes(bad), "hostile count " + value);
+            }
+        }
+        var start = cycles(62);
+        var abc = step(start, say("many", "a"), say("many", "b"), say("many", "c"));
+        check(abc.journal().events().size() == 127, "three active pairs before journal boundary");
+        var changed = step(abc, revise(ref(abc.revision(), 0), "d"));
+        var journal = changed.journal();
+        var tail = journal.events().subList(124, 128);
+        check(journal.events().size() == 128 && journal.checkpoint().lastFolded().get().equals(abc.journal().events().get(2).id())
+                && tail.get(0).revision().isPresent() && tail.get(1).revision().isPresent()
+                && tail.get(2).revision().isEmpty() && tail.get(3).revision().isEmpty()
+                && journal.active().size() == 3, "one correction folds three events while closing before opening");
+        var repeated = step(birth(), say("same", "a"), say("same", "b"), revise(ref(1, 0), null), say("same", "a"));
+        var events = new ArrayList<>(repeated.journal().events());
+        var fresh = events.get(2).episode();
+        var reused = new EpistemicJournal.Episode(events.get(0).id(), fresh.earlier(), fresh.current());
+        events.set(2, new EpistemicJournal.Event(reused.opened(), reused, Optional.empty()));
+        refused(() -> new EpistemicJournal(repeated.journal().checkpoint(), events), "closed identity with fresh, chronological bases");
+    }
+
     private static void compact() {
         var full = cycles(64);
         var suffix = full.journal().events();
@@ -176,6 +204,7 @@ public final class EpistemicRevisions {
         pressure();
         capacity(birth());
         compact();
+        framesAndOrdering();
         Probes.leave("VERDICT EPISTEMIC_REVISIONS_HELD cases=" + cases, true);
     }
 }
