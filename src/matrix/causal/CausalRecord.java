@@ -248,8 +248,18 @@ public sealed interface CausalRecord permits CausalRecord.TruthEntry,
      * happen to match. Structured values may not use either reserved symbol.
      */
     record PresentedClaim(ClaimClass claimClass, ClaimKey claim,
-                          ClaimPosition position) {
+                          ClaimPosition position, RelationMode relation, Speech speech) {
+        public PresentedClaim(ClaimClass claimClass, ClaimKey claim, ClaimPosition position) {
+            this(claimClass, claim, position, RelationMode.UNSPECIFIED, Speech.assertion());
+        }
+
         public PresentedClaim {
+            Objects.requireNonNull(relation, "presented relation");
+            Objects.requireNonNull(speech, "presented speech");
+            if (claimClass == ClaimClass.LEGACY_UNCLASSIFIED
+                    && (relation != RelationMode.UNSPECIFIED || speech.act() != Act.ASSERT)) {
+                throw new IllegalArgumentException("legacy presentations are narrative only");
+            }
             Objects.requireNonNull(claimClass, "presented claim class");
             Objects.requireNonNull(claim, "presented claim key");
             Objects.requireNonNull(position, "presented claim position");
@@ -592,6 +602,8 @@ public sealed interface CausalRecord permits CausalRecord.TruthEntry,
             if (order == 0) {
                 order = presentedClaim.position().compareTo(other.presentedClaim.position());
             }
+            if (order == 0) order = presentedClaim.relation().compareTo(other.presentedClaim.relation());
+            if (order == 0) order = presentedClaim.speech().compareTo(other.presentedClaim.speech());
             return order;
         }
     }
