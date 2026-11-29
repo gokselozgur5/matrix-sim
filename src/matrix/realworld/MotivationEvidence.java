@@ -34,14 +34,29 @@ final class MotivationEvidence {
             event.revision().ifPresent(evidence::remember);
         }
         motivation.clock().ifPresent(evidence::remember);
+        long horizon = horizon(motivation.clock());
         for (var row : motivation.rows()) {
+            if (context(row.first()) instanceof PresentedContext.Notice notice && notice.slot() < horizon)
+                throw new IllegalArgumentException("expired acquired appointment");
             for (MemoryTrace basis : List.of(row.first(), row.second())) {
                 evidence.remember(basis);
+                for (MemoryTrace later : narrative) {
+                    if (later.basis().equals(basis.basis()) && !original(later))
+                        throw new IllegalArgumentException("retired acquisition basis");
+                    var target = later.interpretation().presentedClaim().speech().target();
+                    if (later.id().compareTo(basis.id()) > 0 && target.isPresent()
+                            && MotivationTransition.targets(basis, target.get(), later.interpretation().perceivedSource()))
+                        throw new IllegalArgumentException("acquired basis has a visible retirement");
+                }
             }
         }
         for (MemoryTrace trace : evidence.percepts.values()) {
             if (!trace.id().subject().equals(subject) || !trace.basis().subject().equals(subject)
                     || trace.id().revision() > revision) throw new IllegalArgumentException("evidence outside mind");
+            if (context(trace) instanceof PresentedContext.Clock sample && firstPerson(trace)
+                    && (sample.reading() > horizon || sample.reading() == horizon
+                    && trace.id().compareTo(motivation.clock().orElseThrow().id()) < 0))
+                throw new IllegalArgumentException("perceived clock disagrees with surviving observations");
         }
     }
 
