@@ -7,8 +7,10 @@ import matrix.causal.CausalRecord.*;
 import matrix.causal.PresentedContext;
 import matrix.realworld.MindState.MemoryTrace;
 
-public final class Motivation {
-    private Motivation() {}
+/** The resident's bounded current acquisitions and the occasion that advanced perceived time. */
+public record Motivation(List<Row> rows, Optional<MemoryTrace> clock, MindState.Overflow disposition) {
+    public static final int CAPACITY = 32;
+
     public sealed interface ValueKey extends Comparable<ValueKey> permits Agreement, Reciprocity {
         default int compareTo(ValueKey other) {
             if (this instanceof Agreement a) return other instanceof Agreement b ? a.notice.compareTo(b.notice) : -1;
@@ -33,6 +35,24 @@ public final class Motivation {
 
         public ValueKey key() { return match(first, second); }
     }
+
+    public Motivation {
+        if (rows.size() > CAPACITY) throw new IllegalArgumentException("too many acquired values");
+        rows = List.copyOf(rows);
+        ValueKey last = null;
+        for (Row row : rows) {
+            ValueKey key = row.key();
+            if (last != null && last.compareTo(key) >= 0) throw new IllegalArgumentException("unordered acquired values");
+            last = key;
+        }
+        clock.ifPresent(trace -> {
+            if (!original(trace) || !firstPerson(trace) || !(context(trace) instanceof PresentedContext.Clock))
+                throw new IllegalArgumentException("invalid perceived time basis");
+        });
+        Objects.requireNonNull(disposition);
+    }
+
+    public static Motivation empty() { return new Motivation(List.of(), Optional.empty(), MindState.Overflow.NONE); }
 
     static PresentedContext context(MemoryTrace trace) { return trace.interpretation().context(); }
 
@@ -61,4 +81,7 @@ public final class Motivation {
         return null;
     }
 
+    static long horizon(Optional<MemoryTrace> clock) {
+        return clock.map(trace -> ((PresentedContext.Clock) context(trace)).reading()).orElse(-1L);
+    }
 }
