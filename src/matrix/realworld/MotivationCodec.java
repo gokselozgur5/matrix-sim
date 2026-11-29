@@ -21,7 +21,7 @@ final class MotivationCodec {
     static void write(ByteArrayOutputStream out, Motivation value) {
         writeInt(out, POLICY);
         writeInt(out, value.clock().isPresent() ? 1 : 0);
-        value.clock().ifPresent(trace -> writeTrace(out, trace));
+        if (value.clock().isPresent()) writeTrace(out, value.clock().get());
         writeInt(out, value.rows().size());
         for (var row : value.rows()) {
             writeTrace(out, row.first());

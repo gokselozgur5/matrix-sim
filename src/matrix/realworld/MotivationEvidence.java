@@ -31,9 +31,9 @@ final class MotivationEvidence {
         for (var episode : journal.checkpoint().active()) evidence.episode(episode);
         for (var event : journal.events()) {
             evidence.episode(event.episode());
-            event.revision().ifPresent(evidence::remember);
+            if (event.revision().isPresent()) evidence.remember(event.revision().get());
         }
-        motivation.clock().ifPresent(evidence::remember);
+        if (motivation.clock().isPresent()) evidence.remember(motivation.clock().get());
         long horizon = horizon(motivation.clock());
         for (var row : motivation.rows()) {
             if (context(row.first()) instanceof PresentedContext.Notice notice && notice.slot() < horizon)
