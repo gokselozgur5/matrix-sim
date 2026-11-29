@@ -51,7 +51,7 @@ final class EpistemicCodec {
         Checkpoint checkpoint = journal.checkpoint();
         writeInt(out, checkpoint.lastFolded().isPresent() ? 1 : 0);
         if (checkpoint.lastFolded().isPresent()) writeId(out, checkpoint.lastFolded().get());
-        writeWord(out, checkpoint.commitment());
+        out.writeBytes(java.util.HexFormat.of().parseHex(checkpoint.commitment()));
         writeInt(out, checkpoint.active().size());
         for (Episode episode : checkpoint.active()) writeEpisode(out, episode);
         writeInt(out, journal.events().size());
@@ -60,7 +60,7 @@ final class EpistemicCodec {
 
     static EpistemicJournal readJournal(Reader in) {
         Optional<EventId> lastFolded = in.readFlag("folded prefix") ? Optional.of(readId(in)) : Optional.empty();
-        String commitment = in.readSymbol("prefix commitment");
+        String commitment = in.readCommitment();
         int activeCount = count(in, "checkpoint size", EpistemicJournal.MAX_ACTIVE);
         ArrayList<Episode> active = new ArrayList<>(activeCount);
         for (int i = 0; i < activeCount; i++) active.add(readEpisode(in));
