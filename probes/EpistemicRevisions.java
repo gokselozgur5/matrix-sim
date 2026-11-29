@@ -193,8 +193,8 @@ public final class EpistemicRevisions {
         check(step(toC, revise(ref(2, 0), null)).journal().active().isEmpty(), "replacement can itself be retired");
     }
 
-    public static void main(String[] args) {
-        if (args.length != 0) System.exit(Probes.Outcome.REFUSED.code());
+    private static void contract() {
+        check(PresentedClaims.visibleRevisionContract(), "visible grammar and hidden audit twins");
         var state = step(birth(), say("door", "a"), say("door", "a"), say("door", "b"));
         var only = state.journal().active().get(0);
         check(only.earlier().basis().equals(ref(1, 1)) && only.current().basis().equals(ref(1, 2)), "newest same-input anchor");
@@ -205,6 +205,15 @@ public final class EpistemicRevisions {
         capacity(birth());
         compact();
         framesAndOrdering();
+    }
+
+    public static void main(String[] args) throws Exception {
+        matrix.Streams.utf8();
+        if (args.length != 0 && !(args.length == 1 && args[0].equals("--contract"))) {
+            System.err.println("FATAL unknown argument: " + args[0]);
+            System.exit(Probes.Outcome.REFUSED.code());
+        }
+        contract();
         Probes.leave("VERDICT EPISTEMIC_REVISIONS_HELD cases=" + cases, true);
     }
 }
