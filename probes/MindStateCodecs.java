@@ -42,7 +42,7 @@ public final class MindStateCodecs {
                         + " future_fail=" + futureFail + " source_fail=" + sourceFail
                         + " source_red=" + sourceRed,
                 cases > 0 && roundtripFail + refusalFail + futureFail + sourceFail == 0
-                        && sourceRed == 15);
+                        && sourceRed == 16);
     }
 
     private static void roundTrips() {
@@ -187,6 +187,8 @@ public final class MindStateCodecs {
     }
 
     private static void sourceMutants(Path root) throws Exception {
+        targetSourceRed(root, "intent-state-commitment-ambient", "matrix/realworld/MindState.java",
+                "public byte[] canonicalBytes() {", "public byte[] canonicalBytes() { System.getenv(\"HIDDEN\");");
         targetSourceRed(root, "goal-query-ambient", "matrix/realworld/GoalReachability.java",
                 "var needs = new TreeSet<NeedKey>();", "System.getenv(\"HIDDEN\"); var needs = new TreeSet<NeedKey>();");
         targetSourceRed(root, "revision-helper-ambient", "matrix/realworld/EpistemicRevision.java",
