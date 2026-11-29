@@ -459,6 +459,27 @@ public final class MindStateCodecs {
         }.scan(unit, null);
 
         Set<String> allowedCalls = Set.of(
+                "java.lang.Enum#compareTo(java.lang.Enum)",
+                "java.util.List#get(int)",
+                "java.util.Objects#requireNonNull(java.lang.Object)",
+                "java.util.TreeMap#putAll(java.util.Map)",
+                "matrix.causal.PresentedContext.Ack#notice()",
+                "matrix.causal.PresentedContext.Clock#reading()",
+                "matrix.causal.PresentedContext.Help#giver()",
+                "matrix.causal.PresentedContext.Help#receiver()",
+                "matrix.causal.PresentedContext.Notice#addressee()",
+                "matrix.causal.PresentedContext.Notice#place()",
+                "matrix.causal.PresentedContext.Notice#slot()",
+                "matrix.causal.PresentedContext.Notice#workplace()",
+                "matrix.causal.PresentedContext.Presence#addressee()",
+                "matrix.causal.PresentedContext.Presence#place()",
+                "matrix.causal.PresentedContext.Presence#slot()",
+                "matrix.realworld.MindState.InterpretationV1#context()",
+                "matrix.realworld.Motivation#clock()",
+                "matrix.realworld.Motivation#equals(java.lang.Object)",
+                "matrix.realworld.Motivation#rows()",
+                "matrix.realworld.Motivation.Row#first()",
+                "matrix.realworld.Motivation.Row#second()",
                 "java.io.ByteArrayOutputStream#toByteArray()",
                 "java.io.ByteArrayOutputStream#write(int)",
                 "java.io.ByteArrayOutputStream#writeBytes(byte[])",
@@ -590,6 +611,33 @@ public final class MindStateCodecs {
                 "java.lang.IllegalArgumentException#<init>(java.lang.String,java.lang.Throwable)",
                 "java.util.ArrayList#<init>(int)");
         Set<String> allowedFields = Set.of(
+                "java.lang.Long#MAX_VALUE",
+                "matrix.causal.CausalRecord.Channel#INTERNAL",
+                "matrix.causal.CausalRecord.Principal#key",
+                "matrix.causal.CausalRecord.Principal#kind",
+                "matrix.causal.CausalRecord.PrincipalKind#HUMAN",
+                "matrix.causal.CausalRecord.PrincipalKind#INSTITUTION",
+                "matrix.causal.CausalRecord.PrincipalKind#PLACE",
+                "matrix.causal.PresentedContext#NONE",
+                "matrix.causal.PresentedContext.Kind#ACK_NOTICE",
+                "matrix.causal.PresentedContext.Kind#CLOCK_READING",
+                "matrix.causal.PresentedContext.Kind#HELP_EXPERIENCE",
+                "matrix.causal.PresentedContext.Kind#MANAGE_UNAIDED",
+                "matrix.causal.PresentedContext.Kind#NONE",
+                "matrix.causal.PresentedContext.Kind#REQUEST_PRESENCE",
+                "matrix.causal.PresentedContext.Kind#WORK_NOTICE",
+                "matrix.causal.PresentedContext.Kind#class",
+                "matrix.realworld.Motivation#CAPACITY",
+                "matrix.realworld.Motivation.Agreement#notice",
+                "matrix.realworld.Motivation.Reciprocity#person",
+                "matrix.realworld.Motivation.Row#first",
+                "matrix.realworld.Motivation.Row#second",
+                "matrix.realworld.MotivationCodec#POLICY",
+                "matrix.realworld.MotivationEvidence#memories",
+                "matrix.realworld.MotivationEvidence#percepts",
+                "matrix.realworld.MotivationTransition#clock",
+                "matrix.realworld.MotivationTransition#proposed",
+                "matrix.realworld.MotivationTransition#retained",
                 "java.nio.charset.StandardCharsets#US_ASCII",
                 "matrix.realworld.EpistemicRevision#active",
                 "matrix.realworld.EpistemicRevision#events",
@@ -658,6 +706,7 @@ public final class MindStateCodecs {
         Set<String> observedTerminalNews = new java.util.LinkedHashSet<>();
         Set<String> observedFields = new java.util.LinkedHashSet<>();
         Set<String> exactEnums = Set.of(
+                "matrix.causal.PresentedContext.Kind",
                 "matrix.causal.CausalRecord.Act",
                 "matrix.causal.CausalRecord.RelationMode",
                 "matrix.realworld.MindState.Overflow","matrix.causal.CausalRecord.Channel",
@@ -672,6 +721,7 @@ public final class MindStateCodecs {
             todo.add("matrix.realworld.MindReducer#reduce(matrix.realworld.MindState,matrix.causal.PerceptInputs.MindInput)");
             allowedCalls = new java.util.HashSet<>(allowedCalls);
             allowedCalls.addAll(Set.of(
+                    "matrix.realworld.MindState#motivation()", "matrix.causal.CausalRecord.PerceptReceipt#context()", 
                     "java.lang.Math#addExact(long,long)",
                     "java.util.List#get(int)",
                     "matrix.causal.CausalRecord.PerceptReceipt#channel()",
@@ -698,11 +748,14 @@ public final class MindStateCodecs {
             String method = todo.remove(); if (!seen.add(method)) continue;
             Facts f = facts.get(method); if (f == null || f.bad) return false;
             if (f.bodyless) {
-                if (!method.equals("matrix.causal.CausalId#tick()")
-                        && !method.equals("matrix.causal.CausalId#sequence()")) return false;
+                String family;
+                if (method.equals("matrix.causal.CausalId#tick()") || method.equals("matrix.causal.CausalId#sequence()"))
+                    family = "matrix.causal.CausalId.";
+                else if (method.equals("matrix.causal.PresentedContext#kind()")) family = "matrix.causal.PresentedContext.";
+                else return false;
                 String suffix = method.substring(method.indexOf('#'));
                 for (String candidate : facts.keySet()) {
-                    if (candidate.startsWith("matrix.causal.CausalId.")
+                    if (candidate.startsWith(family)
                             && candidate.endsWith(suffix)) todo.add(candidate);
                 }
                 continue;
