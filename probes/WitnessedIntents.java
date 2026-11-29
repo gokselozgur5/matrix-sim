@@ -138,6 +138,45 @@ public final class WitnessedIntents {
         check(IssuedIntent.step(tied, input(9, clock(6))).proposal().isEmpty(), "equal acquisition revision");
     }
 
+    private static MindState converging(Principal first, Principal last) {
+        var old = MotivatedGoals.step(MotivatedGoals.birth(), MotivatedGoals.seen(first, PresentedContext.NONE));
+        var mind = MotivatedGoals.step(MotivatedGoals.step(old, MotivatedGoals.notice(6)), MotivatedGoals.ack(2));
+        for (int i = 4; i <= 64; i++)
+            mind = MotivatedGoals.step(mind, MotivatedGoals.seen(i == 64 ? last : MotivatedGoals.WORK, PresentedContext.NONE));
+        return mind;
+    }
+
+    private static void convergence() {
+        var left = converging(MotivatedGoals.WORK, MotivatedGoals.FRIEND);
+        var right = converging(MotivatedGoals.FRIEND, MotivatedGoals.FRIEND);
+        var survivor = converging(MotivatedGoals.FRIEND, MotivatedGoals.WORK);
+        var cue = input(65, clock(6));
+        var a = IssuedIntent.step(left, cue);
+        var b = IssuedIntent.step(right, cue);
+        byte[] packet = a.proposal().orElseThrow().canonicalBytes();
+        check(!left.equals(right) && Arrays.equals(a.mind().canonicalBytes(), b.mind().canonicalBytes()), "eviction convergence");
+        check(Arrays.equals(packet, IssuedIntent.restoreIssued(packet, right, cue).canonicalBytes()), "equal rederived bytes");
+        refused(() -> IssuedIntent.restoreIssued(packet, survivor, cue), "surviving changed trace");
+        var one = new IntentPhase.Transition(left, cue);
+        var two = new IntentPhase.Transition(right, cue);
+        refused(() -> IntentPhase.batch(65, List.of(one, two)), "conflicting pair even when decisions converge");
+        check(IntentPhase.batch(65, List.of(one, one)).rows().size() == 1, "exact duplicate transition");
+    }
+
+    private static void provisionalActs() {
+        var noticed = MotivatedGoals.step(MotivatedGoals.birth(), MotivatedGoals.notice(6));
+        var transition = new IntentPhase.Transition(noticed, input(2, MotivatedGoals.ack(1)));
+        var onlyAck = IntentPhase.batch(2, List.of(transition));
+        check(onlyAck.rows().size() == 1 && onlyAck.proposals().isEmpty(), "ACK-only phase");
+        var next = IssuedIntent.step(onlyAck.rows().get(0).mind(), input(3, clock(6)));
+        check(next.proposal().isPresent() && IssuedIntent.step(noticed, input(3, clock(6))).proposal().isEmpty(),
+                "updated mind enables next commute");
+        var empty = IntentPhase.batch(4, List.of(new IntentPhase.Transition(next.mind(), input(4))));
+        check(empty.rows().get(0).mind() == next.mind() && empty.proposals().isEmpty(), "empty-input resident remains");
+        check(IntentPhase.batch(4, List.of()).rows().isEmpty(), "empty roster");
+        refused(() -> IntentPhase.batch(3, List.of(transition)), "mismatched phase tick");
+    }
+
     public static void main(String[] args) {
         matrix.Streams.utf8();
         day();
@@ -145,6 +184,8 @@ public final class WitnessedIntents {
         hiddenTwins();
         clockDisputes();
         ambiguity();
+        convergence();
+        provisionalActs();
         Probes.leave("VERDICT WITNESSED_INTENTS_HELD cases=" + cases + " cases_none=0", cases > 0);
     }
 }
