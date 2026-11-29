@@ -350,7 +350,7 @@ public final class Simulation {
         chronosVersionSeen = world.version();
     }
 
-    /** Chronos: an operator command enters the record at the tick it lands on. */
+    /** Record the command before dispatch. Chronos maps this completed boundary to its execution tick. */
     public void recordCommand(String cmd) {
         if (chronos != null) {
             chronos.command(world.tick(), cmd);

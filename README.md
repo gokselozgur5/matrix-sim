@@ -185,6 +185,10 @@ java -cp out matrix.Main --headless --ticks 600 --snapshot-at 500   # stage 3: S
 
 `--ticks` is a budget for **headless and selftest** runs only; a live daemon runs until the console says `quit`, so a recording is as long as you let it be. `--replay` honors `--ticks` on its own (default 2,000), and `--expect` overrides it with the dump's last tick.
 
+Genesis declares `"commandAddressing":"effect-tick-v1"`. Each command names its execution tick. A sink at T was filed after T−1 completed and runs in tick T's Zion slot. The other five commands execute immediately at their printed boundary, including a reload at zero. The recorder preserves filing order, so a sink at 4600 can precede a reload, snapshot and boundary at 4599. The audit checks the completed boundary of each line in that order.
+
+Replay and audit refuse a legacy sink whose genesis omits the addressing field. To migrate such a recording, add one to each sink command's old tick, preserve every line's position and all other stamps, and add the genesis field. Older recordings containing only immediate commands remain readable.
+
 ```
 REPLAY OK seed=42 ticks=2000 links=20 commands_applied=0 births_folded=0
 AUDIT genesis seed=42 version=6 config=match
