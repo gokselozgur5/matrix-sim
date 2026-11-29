@@ -141,6 +141,15 @@ public final class EpistemicRevisions {
         int key = nthWord(bytes, "door", 3);
         System.arraycopy("bank".getBytes(java.nio.charset.StandardCharsets.US_ASCII), 0, bytes, key, 4);
         refused(() -> MindState.fromCanonicalBytes(bytes), "decoder refuses altered replacement key");
+
+        var narrative = step(step(birth(), say("door", "a")), revise(ref(1, 0), "c"));
+        var unopposed = new ArrayList<>(narrative.history());
+        var action = unopposed.get(1);
+        unopposed.set(1, new MindState.MemoryTrace(action.id(), action.basis(), action.interpretation(), Optional.of(say("bank", "c"))));
+        refused(() -> new MindState(SUBJECT, narrative.revision(), unopposed), "narrative-only corrected claim changed");
+        byte[] fabricated = narrative.canonicalBytes();
+        System.arraycopy("bank".getBytes(java.nio.charset.StandardCharsets.US_ASCII), 0, fabricated, nthWord(fabricated, "door", 2), 4);
+        refused(() -> MindState.fromCanonicalBytes(fabricated), "decoder refuses narrative-only changed correction");
     }
 
     private static int nthWord(byte[] bytes, String word, int occurrence) {
