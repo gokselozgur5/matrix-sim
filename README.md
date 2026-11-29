@@ -193,7 +193,7 @@ Replay and audit refuse a legacy sink whose genesis omits the addressing field. 
 REPLAY OK seed=42 ticks=2000 links=20 commands_applied=0 births_folded=0
 AUDIT genesis seed=42 version=6 config=match
 AUDIT OK records=2 seals_paired=0
-SNAPSHOT tick=500 sha=68c07f3c199b2782a832049622bd3f8edb2f14a4d573594683e17ecbd6ca45e6 bytes=115739
+SNAPSHOT tick=500 sha=af0ece8a8573f0e29bced2fb7c03be9e49aaaca74c1ee63cb61ecfbbdbb773cc bytes=135339
 SNAPSHOT_MATCHES_DIGEST=true
 ```
 
