@@ -86,10 +86,13 @@ public final class EpistemicRevisions {
                 && Arrays.equals(bytes, MindState.fromCanonicalBytes(bytes).canonicalBytes()), "maximum payload lineage reaches bounded size");
     }
 
+    private static final int EMPTY_MOTIVATION_BYTES = 5 * Integer.BYTES;
+
     private static void commitment(MindState full, MindState folded) throws Exception {
         var open = step(birth(), say("cycle-0", "a"), say("cycle-0", "b"));
         byte[] frame = open.canonicalBytes();
-        byte[] firstEvent = Arrays.copyOfRange(frame, frame.length - eventBytes(open.journal().events().get(0)), frame.length);
+        int end = frame.length - EMPTY_MOTIVATION_BYTES;
+        byte[] firstEvent = Arrays.copyOfRange(frame, end - eventBytes(open.journal().events().get(0)), end);
         var hash = java.security.MessageDigest.getInstance("SHA-256");
         hash.update("matrix-sim/epistemic-prefix/1/fold".getBytes(java.nio.charset.StandardCharsets.US_ASCII));
         hash.update(HexFormat.of().parseHex(full.journal().checkpoint().commitment()));
@@ -183,10 +186,13 @@ public final class EpistemicRevisions {
         var events = journal.events();
         refused(() -> new EpistemicJournal(journal.checkpoint(), events.subList(0, 4)), "retired target still active after sibling CLOSE");
         byte[] bytes = state.canonicalBytes();
-        int countAt = bytes.length - 4;
+        int end = bytes.length - EMPTY_MOTIVATION_BYTES;
+        int countAt = end - 4;
         for (var event : events) countAt -= eventBytes(event);
         java.nio.ByteBuffer.wrap(bytes).putInt(countAt, 4);
-        byte[] forged = Arrays.copyOf(bytes, bytes.length - eventBytes(events.get(4)));
+        int removed = eventBytes(events.get(4));
+        byte[] forged = Arrays.copyOf(bytes, bytes.length - removed);
+        System.arraycopy(bytes, end, forged, end - removed, EMPTY_MOTIVATION_BYTES);
         refused(() -> MindState.fromCanonicalBytes(forged), "decoder refuses omitted sibling even after narrative eviction");
     }
 
@@ -243,8 +249,9 @@ public final class EpistemicRevisions {
 
     private static void framesAndOrdering() {
         var empty = birth().canonicalBytes();
-        for (int offset : new int[]{empty.length - 8, empty.length - 4}) {
-            int bound = offset == empty.length - 8 ? 32 : 128;
+        int journalEnd = empty.length - EMPTY_MOTIVATION_BYTES;
+        for (int offset : new int[]{journalEnd - 8, journalEnd - 4}) {
+            int bound = offset == journalEnd - 8 ? 32 : 128;
             for (int value : new int[]{-1, bound + 1, Integer.MAX_VALUE}) {
                 byte[] bad = empty.clone();
                 java.nio.ByteBuffer.wrap(bad).putInt(offset, value);
