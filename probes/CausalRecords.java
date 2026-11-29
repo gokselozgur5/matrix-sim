@@ -38,7 +38,7 @@ public final class CausalRecords {
                            CausalRecord.DeliveryAttempt delivery,
                            CausalRecord.PerceptReceipt receipt,
                            CausalRecord.ReceiptAudit audit,
-                           CausalRecord.IntentProposal intent,
+                           CausalRecord.IntentTerms intent,
                            CausalRecord.IntentValidation validation,
                            CausalRecord.CommittedAction action,
                            CausalRecord.Effect effect,
@@ -103,7 +103,7 @@ public final class CausalRecords {
             CausalRecord.DeliveryAttempt.class,
             CausalRecord.PerceptReceipt.class,
             CausalRecord.ReceiptAudit.class,
-            CausalRecord.IntentProposal.class,
+            CausalRecord.IntentTerms.class,
             CausalRecord.IntentValidation.class,
             CausalRecord.CommittedAction.class,
             CausalRecord.Effect.class,
@@ -189,7 +189,7 @@ public final class CausalRecords {
                 visible, CausalRecord.PresentedClaim.structured("door.state", "open"),
                 matrix, 250, CausalRecord.Fidelity.FULL);
         CausalRecord.ReceiptAudit audit = new CausalRecord.ReceiptAudit(receipt, delivery);
-        CausalRecord.IntentProposal intent = new CausalRecord.IntentProposal(
+        CausalRecord.IntentTerms intent = new CausalRecord.IntentTerms(
                 new CausalId.Intent(10, 0), new CausalId.Choice(10, 0), neo,
                 symbol("escape"), symbol("open_door"), door,
                 List.of(receipt.ref()), List.of());
@@ -363,7 +363,7 @@ public final class CausalRecords {
                 fixture.receipt.subject(), new CausalId.Percept(1, 0)));
         ArrayList<CausalRecord.MemoryRef> memoryBasis = new ArrayList<>();
         memoryBasis.add(new CausalRecord.MemoryRef(fixture.receipt.subject(), 1, 0));
-        CausalRecord.IntentProposal intent = new CausalRecord.IntentProposal(
+        CausalRecord.IntentTerms intent = new CausalRecord.IntentTerms(
                 new CausalId.Intent(2, 0), new CausalId.Choice(2, 0),
                 fixture.receipt.subject(), symbol("remember"), symbol("wait"),
                 fixture.delivery.truth().subject(), receiptBasis, memoryBasis);
@@ -379,7 +379,7 @@ public final class CausalRecords {
                 () -> intent.memoryBasis().add(new CausalRecord.MemoryRef(
                         fixture.receipt.subject(), 1, 2)));
         rejects("constructor", "intent-memory-basis-is-subject-scoped",
-                () -> new CausalRecord.IntentProposal(
+                () -> new CausalRecord.IntentTerms(
                         new CausalId.Intent(2, 1), new CausalId.Choice(2, 1),
                         fixture.receipt.subject(), symbol("remember"), symbol("wait"),
                         fixture.delivery.truth().subject(), List.of(),
@@ -456,16 +456,16 @@ public final class CausalRecords {
                 () -> percept(fixture, 10_001));
 
         rejects("constructor", "intent-ownerless-target",
-                () -> new CausalRecord.IntentProposal(new CausalId.Intent(10, 1),
+                () -> new CausalRecord.IntentTerms(new CausalId.Intent(10, 1),
                         new CausalId.Choice(10, 0), neo, symbol("escape"),
                         symbol("open"), CausalRecord.Principal.unknown(),
                         List.of(fixture.receipt.ref()), List.of()));
         rejects("constructor", "intent-needs-basis",
-                () -> new CausalRecord.IntentProposal(new CausalId.Intent(10, 1),
+                () -> new CausalRecord.IntentTerms(new CausalId.Intent(10, 1),
                         new CausalId.Choice(10, 0), neo, symbol("escape"),
                         symbol("open"), door, List.of(), List.of()));
         rejects("constructor", "intent-receipts-ordered",
-                () -> new CausalRecord.IntentProposal(new CausalId.Intent(10, 2),
+                () -> new CausalRecord.IntentTerms(new CausalId.Intent(10, 2),
                         new CausalId.Choice(10, 0), neo, symbol("escape"),
                         symbol("open"), door,
                         List.of(new CausalRecord.PerceptRef(neo, new CausalId.Percept(10, 1)),
@@ -473,22 +473,22 @@ public final class CausalRecords {
                                         new CausalId.Percept(10, 0))),
                         List.of()));
         rejects("constructor", "intent-receipts-distinct",
-                () -> new CausalRecord.IntentProposal(new CausalId.Intent(10, 2),
+                () -> new CausalRecord.IntentTerms(new CausalId.Intent(10, 2),
                         new CausalId.Choice(10, 0), neo, symbol("escape"),
                         symbol("open"), door,
                         List.of(fixture.receipt.ref(), fixture.receipt.ref()), List.of()));
         rejects("constructor", "intent-no-future-choice",
-                () -> new CausalRecord.IntentProposal(new CausalId.Intent(10, 0),
+                () -> new CausalRecord.IntentTerms(new CausalId.Intent(10, 0),
                         new CausalId.Choice(11, 0), neo, symbol("escape"),
                         symbol("open"), door, List.of(fixture.receipt.ref()), List.of()));
         rejects("constructor", "intent-no-future-percept",
-                () -> new CausalRecord.IntentProposal(new CausalId.Intent(10, 0),
+                () -> new CausalRecord.IntentTerms(new CausalId.Intent(10, 0),
                         new CausalId.Choice(10, 0), neo, symbol("escape"),
                         symbol("open"), door, List.of(new CausalRecord.PerceptRef(
                                 neo, new CausalId.Percept(11, 0))),
                         List.of()));
         rejects("constructor", "intent-no-other-subject-percept",
-                () -> new CausalRecord.IntentProposal(new CausalId.Intent(10, 0),
+                () -> new CausalRecord.IntentTerms(new CausalId.Intent(10, 0),
                         new CausalId.Choice(10, 0), neo, symbol("escape"),
                         symbol("open"), door, List.of(new CausalRecord.PerceptRef(
                                 new CausalRecord.Subject("trinity"),

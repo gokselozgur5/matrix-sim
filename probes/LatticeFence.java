@@ -363,7 +363,7 @@ public final class LatticeFence {
         private boolean causalMindType(TypeMirror type) {
             return containsQualified(type, "matrix.causal.CausalRecord")
                     || containsQualified(type, "matrix.causal.CausalRecord.PerceptReceipt")
-                    || containsQualified(type, "matrix.causal.CausalRecord.IntentProposal")
+                    || containsQualified(type, "matrix.causal.CausalRecord.IntentTerms")
                     || containsQualified(type, "matrix.realworld.MindState");
         }
 
@@ -844,7 +844,7 @@ public final class LatticeFence {
         sources.put("matrix/causal/CausalRecord.java",
                 "package matrix.causal;\npublic interface CausalRecord {"
                         + " record PerceptReceipt() implements CausalRecord {}"
-                        + " record IntentProposal() implements CausalRecord {} }\n");
+                        + " record IntentTerms() implements CausalRecord {} }\n");
         sources.put("matrix/realworld/NeuralLink.java",
                 "package matrix.realworld;\n"
                         + "import matrix.entities.Avatar;\n"
