@@ -14,7 +14,7 @@ import java.util.Locale;
 /**
  * The append-only record that makes a run reconstructible (D-023 stage 1,
  * crown #177): EventLog records the story, ChronosLog records the inputs.
- * One JSONL line per record — genesis (seed, version, config fingerprint),
+ * One JSONL line per record — genesis (seed, version, config fingerprint, command addressing),
  * operator commands, epoch boundaries, births, and each flushed WorldEvent
  * batch as counts. Counts are evidence for the fold, not resurrection
  * payloads: in the coarse+seeded model, re-execution regenerates the events.

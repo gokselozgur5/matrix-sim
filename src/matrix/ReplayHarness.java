@@ -63,7 +63,7 @@ import java.util.List;
  */
 public final class ReplayHarness {
 
-    /** A recorded operator command, to be re-applied when the replay reaches its tick. */
+    /** The printed execution tick and the completed boundary at which the console issued the command. */
     private record Command(long tick, long dispatchTick, String cmd, int line) {}
 
     /** An epoch-boundary marker (#128): the closing epoch's certificate, to be re-taken and compared. */
@@ -84,8 +84,7 @@ public final class ReplayHarness {
     /**
      * What a recording declares before its first tick — and everything the
      * audit answers for (#129). {@code lastTick} is the record's own horizon:
-     * the last tick it says anything about, and therefore the last tick its
-     * testimony covers.
+     * the last observed boundary. A pending sink can target a tick the file never witnessed.
      */
     private record Recording(long seed, int version, String configFingerprint, List<Command> commands,
             List<Marker> markers, List<Boundary> boundaries, List<Birth> births, int records, int flushes,
@@ -126,7 +125,7 @@ public final class ReplayHarness {
      * Stage 5, the honest slice (#129): the log answers for itself. The
      * audit walks one recording and verdicts INTERNAL consistency — no
      * universe is booted, nothing is folded. The laws: genesis present
-     * and single, tick stamps monotone, every kind known (the strict
+     * and single, dispatch and observation boundaries monotone, every kind known (the strict
      * reader enforces these), every seal paired with its reload boundary
      * and its console command in write-before-purge order, epoch
      * arithmetic exact (genesis version plus boundaries crossed), and
@@ -305,7 +304,7 @@ public final class ReplayHarness {
      * Re-execution. A fresh universe from the recorded seed — silent, no
      * follow, recorder OFF (the fold reads the record; it never writes
      * one) — ticked in segments so each recorded command lands exactly
-     * where the console once stood: between ticks, after {@code tick}
+     * where the console once stood: between ticks, after {@code dispatchTick}
      * completed ticks. Commands recorded past the horizon stay unapplied;
      * they could not touch a compared link.
      *
@@ -380,7 +379,7 @@ public final class ReplayHarness {
         }
         // Two horizons, and they are not the same one. The FOLD's horizon is
         // `ticks`: a birth recorded past it was never re-executed here.
-        // The RECORD's horizon is its last tick stamp: a fold run longer than
+        // The RECORD's horizon is its last witnessed boundary: a fold run longer than
         // the recording (a short recording against a long --expect chain) will
         // grow people the record never claimed to have witnessed, and silence
         // is not testimony — those are outside the record's evidence, not
@@ -475,7 +474,7 @@ public final class ReplayHarness {
     /**
      * Reads a chronos JSONL recording: genesis first (exactly one), then
      * commands, epoch seals (snapshot markers, #128), boundaries, births
-     * (#548) and flush fingerprints with monotone tick stamps. A birth
+     * (#548) and flush fingerprints in dispatch and observation order. A birth
      * missing its name-at-birth, its family, its rack unit or its growth
      * ordinal is refused like any other off-grammar line: the fields the die
      * keys on cannot be optional. A recording cut before #847 is therefore
@@ -665,7 +664,7 @@ public final class ReplayHarness {
 
     private static long chronologicalTick(long tick, int lineNo, long lastTick) {
         if (tick < lastTick) {
-            refuse("tick stamps run backward at line " + lineNo + " (" + tick + " after " + lastTick
+            refuse("record boundaries run backward at line " + lineNo + " (" + tick + " after " + lastTick
                     + ") — not a chronological record");
         }
         return tick;

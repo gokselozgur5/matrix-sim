@@ -625,8 +625,8 @@ public final class Main {
                                       exits 0 match / 1 divergence / 2 refused
                   --audit PATH        verdict a chronos recording's internal consistency without
                                       booting a universe (D-023 stage 5 slice, #129): genesis,
-                                      monotone ticks, seals paired with boundaries in
-                                      write-before-purge order, epoch arithmetic, config
+                                      chronological dispatch and observation boundaries,
+                                      seals paired before purge, epoch arithmetic, config
                                       fingerprint vs this build (drift named, not failed);
                                       exits 0 consistent / 1 inconsistent / 2 unreadable;
                                       takes no flag that configures a universe — every one
