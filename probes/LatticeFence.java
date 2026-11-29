@@ -720,6 +720,25 @@ public final class LatticeFence {
                             + " private final MindState copied = new MindState(0); }\n");
             cases.add(readCase(scratch, "mind-state-owned-by-link", misplacedMind,
                     reading -> oneFinding(reading, reading.mindMisowned())));
+            Map<String, String> inFlight = changed(clean, "matrix/realworld/MindState.java",
+                    "package matrix.realworld; public record MindState(int revision) {}");
+            inFlight = changed(inFlight, "matrix/realworld/IssuedIntent.java",
+                    "package matrix.realworld; public final class IssuedIntent { public static final class Step {"
+                            + " private final MindState mind = null; }}");
+            inFlight = changed(inFlight, "matrix/realworld/IntentPhase.java",
+                    "package matrix.realworld; public final class IntentPhase {"
+                            + " private final java.util.List<IssuedIntent.Step> rows = null;"
+                            + " public record Transition(MindState prior) {} }");
+            cases.add(readCase(scratch, "exact-immutable-in-flight-minds", inFlight, Reading::held));
+            var cached = changed(inFlight, "matrix/realworld/Backup.java",
+                    "package matrix.realworld; final class Backup { private final IntentPhase phase = null; }");
+            cases.add(readCase(scratch, "cached-mind-phase", cached,
+                    reading -> oneFinding(reading, reading.mindMisowned())));
+            var mutable = changed(inFlight, "matrix/realworld/IssuedIntent.java",
+                    "package matrix.realworld; public final class IssuedIntent { public static final class Step {"
+                            + " private MindState mind; }}");
+            cases.add(readCase(scratch, "mutable-step-slot", mutable,
+                    reading -> oneFinding(reading, reading.mindMisowned())));
             Map<String, String> inheritedMind = changed(clean, "matrix/realworld/MindState.java",
                     "package matrix.realworld; public record MindState(int revision) {"
                             + " public static MindState initial(Object ignored){return new MindState(0);} }\n");
