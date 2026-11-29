@@ -723,9 +723,11 @@ public final class MindStateCodecs {
                 new java.util.LinkedHashSet<>();
         if (withReduction) {
             todo.add("matrix.realworld.MindState#goalOptions()");
+            todo.add("matrix.realworld.MindState#canonicalBytes()");
             todo.add("matrix.realworld.MindReducer#reduce(matrix.realworld.MindState,matrix.causal.PerceptInputs.MindInput)");
             allowedCalls = new java.util.HashSet<>(allowedCalls);
             allowedCalls.addAll(Set.of(
+                    "matrix.realworld.Motivation#disposition()",
                     "java.util.List#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)",
                     "matrix.causal.CausalRecord.Symbol#equals(java.lang.Object)",
                     "matrix.causal.PresentedContext.Presence#kind()",
@@ -749,6 +751,9 @@ public final class MindStateCodecs {
 
             allowedFields = new java.util.HashSet<>(allowedFields);
             allowedFields.addAll(Set.of(
+                    "matrix.realworld.MindState#history", "matrix.realworld.MindState#journal",
+                    "matrix.realworld.MindState#motivation", "matrix.realworld.MindState#overflow",
+                    "matrix.realworld.MindState#revision", "matrix.realworld.MindState#subject",
                     "matrix.realworld.GoalReachability.Candidate#basis", "matrix.realworld.GoalReachability.Candidate#key",
                     "matrix.realworld.GoalReachability.Candidate#presence", "matrix.realworld.GoalReachability.Candidate#value",
                     "matrix.causal.CausalRecord.PerceptReceipt#id",
