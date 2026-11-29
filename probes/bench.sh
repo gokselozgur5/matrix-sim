@@ -355,7 +355,7 @@ table() {
   # D-066's persistent real-side continuity substrate (#1694). Human owns one
   # stable Subject and bounded cited history while links, avatars and reload move.
   judge MindStates 'VERDICT MIND_STATES_HELD cases=41 cases_none=0 lifecycle_fail=0 bounds_fail=0 canonical_fail=0 roster_fail=0'
-  # The exact MindState V4 value codec and pure revision boundary. Independent frames and malformed
+  # The exact MindState V5 value codec and pure mind boundary. Independent frames and malformed
   # bytes close the inverse law; attributed mutants keep ambient state out.
   judge MindStateCodecs 'VERDICT MIND_STATE_CODECS_HELD cases=82 cases_none=0 roundtrip_fail=0 refusal_fail=0 future_fail=0 source_fail=0 source_red=15'
   # D-066's first real mind transition (#1695). It copies the complete visible
