@@ -31,6 +31,7 @@ public final class PresentedClaims {
         propagation();
         orderingAndBytes();
         hiddenTwins();
+        speechOrder();
         sourceMutants(root);
         Probes.leave("VERDICT PRESENTED_CLAIMS_HELD cases=" + cases
                         + " cases_none=" + (cases == 0 ? 1 : 0)
@@ -130,7 +131,7 @@ public final class PresentedClaims {
         check("claim-moves-canonical", !baseInput.canonical().equals(claimInput.canonical()));
         check("position-moves-canonical",
                 !baseInput.canonical().equals(positionInput.canonical()));
-        check("independent-mind-input-v2",
+        check("independent-mind-input-v3",
                 baseInput.canonical().equals(independent(baseInput)));
         check("schema-v3", baseInput.canonical().startsWith("mind-input/3;"));
         check("claim-in-mind-bytes", contains(MindReducer.reduce(
@@ -139,10 +140,40 @@ public final class PresentedClaims {
                 MindState.initial(a.subject()), baseInput).canonicalBytes(), "open"));
     }
 
+    private static void speechOrder() {
+        Fixture left = fixture("hidden-a", "sensor-a", 0);
+        Fixture right = fixture("hidden-b", "sensor-b", 4);
+        var target = new CausalRecord.PerceptRef(left.subject(), new CausalId.Percept(8, 0));
+        var later = new CausalRecord.PerceptRef(left.subject(), new CausalId.Percept(9, 0));
+        var plain = claim("door", "presented");
+        var speeches = List.of(CausalRecord.Speech.assertion(),
+                new CausalRecord.Speech(CausalRecord.Act.WITHDRAW, Optional.of(target), Optional.empty()),
+                new CausalRecord.Speech(CausalRecord.Act.WITHDRAW, Optional.of(later), Optional.empty()),
+                new CausalRecord.Speech(CausalRecord.Act.RECALL_CORRECTION, Optional.of(target), Optional.of(new CausalRecord.ClaimPosition("a"))),
+                new CausalRecord.Speech(CausalRecord.Act.RECALL_CORRECTION, Optional.of(target), Optional.of(new CausalRecord.ClaimPosition("b"))));
+        var previous = receipt(left, 0, plain);
+        for (var speech : speeches) {
+            var claim = new CausalRecord.PresentedClaim(plain.claimClass(), plain.claim(), plain.position(),
+                    CausalRecord.RelationMode.EXCLUSIVE_ALTERNATIVES, speech);
+            var next = receipt(right, 0, claim);
+            var first = new CausalRecord.ReceiptAudit(previous, left.attempt());
+            var second = new CausalRecord.ReceiptAudit(next, right.attempt());
+            var input = PerceptInputs.allocate(12, left.subject(), List.of(second, first)).input();
+            var single = new PerceptInputs.MindInput(12, left.subject(), List.of(next));
+            var before = new PerceptInputs.MindInput(12, left.subject(), List.of(previous));
+            check("visible-order-and-framing", previous.compareTo(next) < 0
+                    && input.receipts().get(0).equals(previous) && single.canonical().equals(independent(single))
+                    && !single.canonical().equals(before.canonical()));
+            previous = next;
+        }
+    }
+
     private static void hiddenTwins() {
         Fixture first = fixture("truth-a", "sensor-a", 3);
         Fixture second = fixture("truth-b", "sensor-b", 91);
-        CausalRecord.PresentedClaim fixed = claim("door.state", "open");
+        CausalRecord.PresentedClaim plain = claim("door.state", "open");
+        var fixed = new CausalRecord.PresentedClaim(plain.claimClass(), plain.claim(), plain.position(),
+                CausalRecord.RelationMode.EXCLUSIVE_ALTERNATIVES, CausalRecord.Speech.assertion());
         PerceptReceipts.Presentation visible = new PerceptReceipts.Presentation(
                 new CausalId.Percept(12, 7), 411, fixed);
         CausalRecord.ReceiptAudit left = PerceptReceipts.project(
@@ -155,11 +186,16 @@ public final class PresentedClaims {
         PerceptInputs.Allocation rightIn = PerceptInputs.allocate(12, second.subject(), List.of(right));
         check("hidden-input-bytes-equal", leftIn.input().canonical()
                 .equals(rightIn.input().canonical()));
-        check("hidden-mind-bytes-equal", Arrays.equals(
-                MindReducer.reduce(MindState.initial(first.subject()), leftIn.input())
-                        .canonicalBytes(),
-                MindReducer.reduce(MindState.initial(second.subject()), rightIn.input())
-                        .canonicalBytes()));
+        var opposite = new CausalRecord.PresentedClaim(fixed.claimClass(), fixed.claim(),
+                new CausalRecord.ClaimPosition("closed"), fixed.relation(), fixed.speech());
+        var earlier = new CausalRecord.PerceptReceipt(new CausalId.Percept(11, 0), first.subject(),
+                left.receipt().channel(), left.receipt().content(), opposite, left.receipt().perceivedSource(),
+                411, left.receipt().fidelity());
+        var prior = MindReducer.reduce(MindState.initial(first.subject()),
+                new PerceptInputs.MindInput(11, first.subject(), List.of(earlier)));
+        var opened = MindReducer.reduce(prior, leftIn.input());
+        check("hidden-mind-bytes-equal", opened.journal().active().size() == 1
+                && Arrays.equals(opened.canonicalBytes(), MindReducer.reduce(prior, rightIn.input()).canonicalBytes()));
     }
 
     private static void sourceMutants(Path root) throws Exception {

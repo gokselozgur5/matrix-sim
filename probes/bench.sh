@@ -351,7 +351,7 @@ table() {
   # #1765's typed visible claim seam. Claim identity and presented position
   # cross projection/allocation/reduction without becoming truth; explicit
   # legacy neutrality and attributed complete-tree derivation mutants stay red.
-  judge PresentedClaims 'VERDICT PRESENTED_CLAIMS_HELD cases=39 cases_none=0 claim_fail=0 source_red=6'
+  judge PresentedClaims 'VERDICT PRESENTED_CLAIMS_HELD cases=44 cases_none=0 claim_fail=0 source_red=6'
   # D-066's sole subject-local mind ingress (#1693). Visible-only ordering
   # preserves equal occurrences before allocation; scoped identity then makes
   # exact retransmission idempotent and conflicting reuse impossible.
