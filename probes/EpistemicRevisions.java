@@ -477,7 +477,7 @@ public final class EpistemicRevisions {
                 "previous != null && id.revision() < previous.revision()", "closed identity with fresh");
         mutant("realworld/MindReducer", "if (input.receipts().isEmpty()) return prior;", "if (input.receipts().isEmpty()) return MindState.initial(prior.subject());", "empty input is the exact prior value");
         mutant("realworld/EpistemicCodec", "for (Event event : journal.events()) writeEvent(out, event);",
-                "for (Event event : journal.events()) if (event.revision().isEmpty()) writeEvent(out, event);", "truncated");
+                "for (Event event : journal.events()) if (event.revision().isEmpty()) writeEvent(out, event);", "invalid event identity");
         mutant("causal/PerceptReceipts", "visible.presentedClaim(),",
                 "new CausalRecord.PresentedClaim(visible.presentedClaim().claimClass(), new CausalRecord.ClaimKey(attempt.actualSource().key()), visible.presentedClaim().position(), visible.presentedClaim().relation(), visible.presentedClaim().speech()),",
                 "visible grammar and hidden audit twins");
