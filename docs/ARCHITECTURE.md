@@ -273,6 +273,26 @@ marked `CAPACITY_BLOCKED`. The 128-event journal folds older events into a
 checkpoint and a SHA-256 prefix commitment. MindState V4 snapshots preserve
 that bounded evidence and reconstruct the same next transition.
 
+### Mind-owned goals (#1698)
+
+One resident can remember both an appointment and reciprocal help. Birth
+supplies the capacity to recognize these experiences and an empty register.
+A perceived self-acknowledgment cites an exact work notice. Two first-person
+help experiences in opposite directions establish reciprocity toward one
+other person. Each acquired row carries both visible occurrences past narrative
+eviction. Thirty-two rows share one bound. A batch that cannot fit all its
+new surviving keys admits none. Exact-source withdrawal or correction of either
+basis retires the row, including a provisional row in the same input.
+
+Only an explicitly perceived first-person clock reading advances the horizon.
+Its original highest observation survives retraction as the cause of elapsed
+opportunity. Each goal requires its own need and matching acquired value.
+A request for in-person help additionally requires an active D-067 episode
+whose original anchors are the speaker's assurance followed by the request
+for the same recipient, place and slot. A commute and a detour can both
+remain reachable. Each cites the presence it reserves and any competing
+presence at a different site in the same slot. Intent belongs to #1699.
+
 ## Sequence — jack-in and the death rule
 
 ```mermaid
