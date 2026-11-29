@@ -471,6 +471,20 @@ public final class PerceptInputs {
         Set<String> allocationAuditReads = new LinkedHashSet<>();
 
         Set<String> allowedCalls = Set.of(
+                "matrix.causal.CausalRecord.PerceptReceipt#context()",
+                "matrix.causal.PresentedContext#compareTo(matrix.causal.PresentedContext)",
+                "matrix.causal.PresentedContext#kind()",
+                "matrix.causal.PresentedContext.Notice#addressee()",
+                "matrix.causal.PresentedContext.Notice#workplace()",
+                "matrix.causal.PresentedContext.Notice#place()",
+                "matrix.causal.PresentedContext.Notice#slot()",
+                "matrix.causal.PresentedContext.Ack#notice()",
+                "matrix.causal.PresentedContext.Help#giver()",
+                "matrix.causal.PresentedContext.Help#receiver()",
+                "matrix.causal.PresentedContext.Presence#addressee()",
+                "matrix.causal.PresentedContext.Presence#place()",
+                "matrix.causal.PresentedContext.Presence#slot()",
+                "matrix.causal.PresentedContext.Clock#reading()",
                 "matrix.causal.CausalRecord.PresentedClaim#relation()",
                 "matrix.causal.CausalRecord.PresentedClaim#speech()",
                 "matrix.causal.CausalRecord.Speech#act()",
@@ -566,7 +580,7 @@ public final class PerceptInputs {
                 "java.lang.StringBuilder#<init>(java.lang.String)",
                 "java.util.ArrayList#<init>(int)",
                 "matrix.causal.CausalId.Percept#<init>(long,int)",
-                "matrix.causal.CausalRecord.PerceptReceipt#<init>(matrix.causal.CausalId.Percept,matrix.causal.CausalRecord.Subject,matrix.causal.CausalRecord.Channel,matrix.causal.CausalRecord.Payload,matrix.causal.CausalRecord.PresentedClaim,matrix.causal.CausalRecord.Principal,int,matrix.causal.CausalRecord.Fidelity)",
+                "matrix.causal.CausalRecord.PerceptReceipt#<init>(matrix.causal.CausalId.Percept,matrix.causal.CausalRecord.Subject,matrix.causal.CausalRecord.Channel,matrix.causal.CausalRecord.Payload,matrix.causal.CausalRecord.PresentedClaim,matrix.causal.CausalRecord.Principal,int,matrix.causal.CausalRecord.Fidelity,matrix.causal.PresentedContext)",
                 "matrix.causal.CausalRecord.ReceiptAudit#<init>(matrix.causal.CausalRecord.PerceptReceipt,matrix.causal.CausalRecord.DeliveryAttempt)",
                 "matrix.causal.PerceptInputs.Allocation#<init>(matrix.causal.PerceptInputs.MindInput,java.util.List)",
                 "matrix.causal.PerceptInputs.MindInput#<init>(long,matrix.causal.CausalRecord.Subject,java.util.List)"
@@ -714,7 +728,7 @@ public final class PerceptInputs {
                 "matrix.causal.CausalRecord.PerceptReceipt#perceivedSource()",
                 "matrix.causal.CausalRecord.PerceptReceipt#uncertaintyBasisPoints()",
                 "matrix.causal.CausalRecord.PerceptReceipt#fidelity()",
-                "matrix.causal.CausalRecord.PerceptReceipt#presentedClaim()");
+                "matrix.causal.CausalRecord.PerceptReceipt#presentedClaim()", "matrix.causal.CausalRecord.PerceptReceipt#context()");
         Set<String> expectedCanonicalReads = Set.of(
                 "matrix.causal.CausalRecord.PerceptReceipt#id()",
                 "matrix.causal.CausalRecord.PerceptReceipt#channel()",
@@ -722,7 +736,7 @@ public final class PerceptInputs {
                 "matrix.causal.CausalRecord.PerceptReceipt#perceivedSource()",
                 "matrix.causal.CausalRecord.PerceptReceipt#uncertaintyBasisPoints()",
                 "matrix.causal.CausalRecord.PerceptReceipt#fidelity()",
-                "matrix.causal.CausalRecord.PerceptReceipt#presentedClaim()");
+                "matrix.causal.CausalRecord.PerceptReceipt#presentedClaim()", "matrix.causal.CausalRecord.PerceptReceipt#context()");
         TypeElement mapper = elements.getTypeElement("matrix.causal.PerceptInputs");
         TypeElement mindInput = elements.getTypeElement("matrix.causal.PerceptInputs.MindInput");
         TypeElement allocation = elements.getTypeElement("matrix.causal.PerceptInputs.Allocation");
@@ -776,6 +790,8 @@ public final class PerceptInputs {
                 "matrix.causal.PerceptInputs#<init>()",
                 "matrix.causal.PerceptInputs#allocate(long,matrix.causal.CausalRecord.Subject,java.util.List)",
                 "matrix.causal.PerceptInputs#visibleCompare(matrix.causal.CausalRecord.PerceptReceipt,matrix.causal.CausalRecord.PerceptReceipt)",
+                "matrix.causal.PerceptInputs#context(java.lang.StringBuilder,matrix.causal.PresentedContext)",
+                "matrix.causal.PerceptInputs#principal(java.lang.StringBuilder,matrix.causal.CausalRecord.Principal)",
                 "matrix.causal.PerceptInputs#channelRank(matrix.causal.CausalRecord.Channel)",
                 "matrix.causal.PerceptInputs#principalKindRank(matrix.causal.CausalRecord.PrincipalKind)",
                 "matrix.causal.PerceptInputs#fidelityRank(matrix.causal.CausalRecord.Fidelity)",
@@ -882,7 +898,7 @@ public final class PerceptInputs {
         return left.subject().equals(right.subject())
                 && left.channel() == right.channel()
                 && left.content().equals(right.content())
-                && left.presentedClaim().equals(right.presentedClaim())
+                && left.presentedClaim().equals(right.presentedClaim()) && left.context().equals(right.context())
                 && left.perceivedSource().equals(right.perceivedSource())
                 && left.uncertaintyBasisPoints() == right.uncertaintyBasisPoints()
                 && left.fidelity() == right.fidelity();
