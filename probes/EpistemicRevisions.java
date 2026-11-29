@@ -49,6 +49,50 @@ public final class EpistemicRevisions {
         return state;
     }
 
+    private static void refused(Runnable action, String name) {
+        try { action.run(); }
+        catch (IllegalArgumentException expected) { cases++; return; }
+        throw new AssertionError(name);
+    }
+
+    private static MindState cycles(int count) {
+        var state = birth();
+        for (int i = 0; i < count; i++) {
+            state = step(state, say("cycle-" + i, "a"), say("cycle-" + i, "b"));
+            state = step(state, revise(ref(state.revision(), 0), null));
+        }
+        return state;
+    }
+
+    private static void compact() {
+        var full = cycles(64);
+        var suffix = full.journal().events();
+        check(suffix.size() == 128 && full.journal().active().isEmpty(), "128 events before first fold");
+        var next = step(full, say("next", "a"), say("next", "b"));
+        var journal = next.journal();
+        var first = suffix.get(0);
+        check(journal.events().size() == 128 && journal.events().get(0).equals(suffix.get(1))
+                && journal.checkpoint().lastFolded().get().equals(first.id())
+                && journal.checkpoint().active().equals(List.of(first.episode()))
+                && !journal.checkpoint().commitment().equals(full.journal().checkpoint().commitment())
+                && journal.active().equals(List.of(journal.events().get(127).episode())), "129 folds the oldest OPEN only");
+        var restored = MindState.fromCanonicalBytes(next.canonicalBytes());
+        var correction = revise(ref(next.revision(), 0), "b");
+        var after = step(next, correction);
+        check(next.equals(restored) && Arrays.equals(next.canonicalBytes(), restored.canonicalBytes())
+                && Arrays.equals(after.canonicalBytes(), step(restored, correction).canonicalBytes()), "compacted V4 equal next correction");
+        check(after.journal().checkpoint().active().isEmpty() && after.journal().active().isEmpty()
+                && after.journal().checkpoint().lastFolded().get().equals(suffix.get(1).id()), "130 folds matching CLOSE");
+        refused(() -> new EpistemicJournal(full.journal().checkpoint(), suffix.subList(1, 128)), "missing OPEN");
+        var omitted = new EpistemicJournal(full.journal().checkpoint(), suffix.subList(2, 128));
+        check(omitted.active().equals(full.journal().active()) && !Arrays.equals(full.canonicalBytes(),
+                new MindState(SUBJECT, full.revision(), full.history(), full.overflow(), omitted).canonicalBytes()), "balanced omission changes canonical bytes");
+        var reused = new ArrayList<>(suffix.subList(0, 2));
+        reused.add(first);
+        refused(() -> new EpistemicJournal(full.journal().checkpoint(), reused), "closed identity cannot reopen");
+        capacity(full);
+    }
+
     private static void capacity(MindState start) {
         var full = pairs(start, 32);
         var one = step(full, say("new", "a"), say("new", "b"));
@@ -131,6 +175,7 @@ public final class EpistemicRevisions {
         revisionCases();
         pressure();
         capacity(birth());
+        compact();
         Probes.leave("VERDICT EPISTEMIC_REVISIONS_HELD cases=" + cases, true);
     }
 }
