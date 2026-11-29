@@ -24,11 +24,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import matrix.causal.CausalRecord.Act;
+import matrix.causal.CausalRecord.RelationMode;
+import matrix.causal.CausalRecord.Speech;
 
 /** The bounded, immutable lived history owned by one persistent Human. */
 public record MindState(Subject subject, long revision, List<MemoryTrace> history) {
     public static final int MAX_HISTORY_V1 = 64;
-    private static final int SCHEMA_V3 = 3;
+    private static final int SCHEMA_V4 = 4;
 
     /** V1 deliberately records an unresolved visible presentation, not a truth verdict. */
     public record InterpretationV1(Channel channel, Payload presentedContent,
@@ -137,7 +139,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
     /**
      * Reconstructs exactly one value written by {@link #canonicalBytes()}.
      *
-     * <p>This is deliberately a V3 value codec, not a Human or world restore
+     * <p>This is deliberately a V4 value codec, not a Human or world restore
      * operation. It neither migrates earlier schemas nor accepts fields that
      * a future MindState may add. Every decoded component passes through the
      * same causal-value and MindState constructors as an in-memory value.
@@ -145,7 +147,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
     public static MindState fromCanonicalBytes(byte[] canonical) {
         Reader in = new Reader(Objects.requireNonNull(canonical, "canonical mind bytes"));
         int schema = in.readInt("schema");
-        if (schema != SCHEMA_V3) {
+        if (schema != SCHEMA_V4) {
             throw new IllegalArgumentException("unsupported MindState schema: " + schema);
         }
 
@@ -167,7 +169,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
     /** Exact schema-versioned bytes; each call returns a fresh array. */
     public byte[] canonicalBytes() {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
-        writeInt(out, SCHEMA_V3);
+        writeInt(out, SCHEMA_V4);
         writeWord(out, subject.key().value());
         writeLong(out, revision);
         writeInt(out, history.size());
@@ -195,17 +197,16 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
         Fidelity fidelity = in.readEnum(Fidelity.class, "presented fidelity");
         EpistemicStatus status = in.readEnum(EpistemicStatus.class,
                 "epistemic status");
-        ClaimClass claimClass = in.readEnum(ClaimClass.class, "claim class");
-        PresentedClaim claim = new PresentedClaim(claimClass,
-                new ClaimKey(in.readSymbol("claim key")),
-                new ClaimPosition(in.readSymbol("claim position")));
+        PresentedClaim claim = readClaim(in);
+        Optional<PresentedClaim> replacement = in.readFlag("interpreted replacement")
+                ? Optional.of(readClaim(in)) : Optional.empty();
 
         return new MemoryTrace(
                 new MemoryRef(memorySubject, memoryRevision, memorySequence),
                 new PerceptRef(basisSubject,
                         new Percept(perceptTick, perceptSequence)),
                 new InterpretationV1(channel, content, perceivedSource,
-                        uncertainty, fidelity, status, claim));
+                        uncertainty, fidelity, status, claim), replacement);
     }
 
     static void writeTrace(ByteArrayOutputStream out, MemoryTrace trace) {
@@ -223,27 +224,58 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
         writeInt(out, interpretation.uncertaintyBasisPoints());
         writeWord(out, interpretation.presentedFidelity().name());
         writeWord(out, interpretation.status().name());
-        writeWord(out, interpretation.presentedClaim().claimClass().name());
-        writeWord(out, interpretation.presentedClaim().claim().key().value());
-        writeWord(out, interpretation.presentedClaim().position().key().value());
+        writeClaim(out, interpretation.presentedClaim());
+        writeInt(out, trace.replacementAssertion().isPresent() ? 1 : 0);
+        if (trace.replacementAssertion().isPresent()) writeClaim(out, trace.replacementAssertion().get());
     }
 
-    private static void writeWord(ByteArrayOutputStream out, String value) {
+    private static PresentedClaim readClaim(Reader in) {
+        ClaimClass type = in.readEnum(ClaimClass.class, "claim class");
+        ClaimKey key = new ClaimKey(in.readSymbol("claim key"));
+        ClaimPosition position = new ClaimPosition(in.readSymbol("claim position"));
+        RelationMode relation = in.readEnum(RelationMode.class, "relation mode");
+        Act act = in.readEnum(Act.class, "speech act");
+        Optional<PerceptRef> target = act == Act.ASSERT ? Optional.empty() : Optional.of(
+                new PerceptRef(new Subject(in.readSymbol("target subject")),
+                        new Percept(in.readLong("target tick"), in.readInt("target sequence"))));
+        Optional<ClaimPosition> replacement = act == Act.RECALL_CORRECTION
+                ? Optional.of(new ClaimPosition(in.readSymbol("replacement position"))) : Optional.empty();
+        return new PresentedClaim(type, key, position, relation, new Speech(act, target, replacement));
+    }
+
+    private static void writeClaim(ByteArrayOutputStream out, PresentedClaim claim) {
+        writeWord(out, claim.claimClass().name());
+        writeWord(out, claim.claim().key().value());
+        writeWord(out, claim.position().key().value());
+        writeWord(out, claim.relation().name());
+        writeWord(out, claim.speech().act().name());
+        if (claim.speech().target().isPresent()) {
+            PerceptRef target = claim.speech().target().get();
+            writeWord(out, target.subject().key().value());
+            writeLong(out, target.id().tick());
+            writeInt(out, target.id().sequence());
+        }
+        if (claim.speech().replacement().isPresent()) {
+            writeWord(out, claim.speech().replacement().get().key().value());
+        }
+    }
+
+    static void writeWord(ByteArrayOutputStream out, String value) {
         byte[] bytes = value.getBytes(StandardCharsets.UTF_8);
         writeInt(out, bytes.length);
         out.writeBytes(bytes);
     }
 
-    private static void writeInt(ByteArrayOutputStream out, int value) {
+    static void writeInt(ByteArrayOutputStream out, int value) {
         out.write(value >>> 24); out.write(value >>> 16); out.write(value >>> 8); out.write(value);
     }
 
-    private static void writeLong(ByteArrayOutputStream out, long value) {
+    static void writeLong(ByteArrayOutputStream out, long value) {
         writeInt(out, (int) (value >>> 32)); writeInt(out, (int) value);
     }
 
-    /** A bounded, forward-only reader for the closed V3 frame. */
-    private static final class Reader {
+    /** A bounded, forward-only reader for the closed V4 frame. */
+    static final class Reader {
         private static final int MAX_SYMBOL_BYTES = 64;
         // Payload permits 4,096 UTF-16 units; three UTF-8 bytes per unit is its maximum.
         private static final int MAX_PAYLOAD_BYTES = 3 * 4096;
@@ -256,7 +288,13 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
             this.source = source;
         }
 
-        private int readInt(String field) {
+        boolean readFlag(String field) {
+            int value = readInt(field);
+            if (value != 0 && value != 1) throw new IllegalArgumentException("invalid " + field);
+            return value == 1;
+        }
+
+        int readInt(String field) {
             requireRemaining(Integer.BYTES, field);
             int value = (Byte.toUnsignedInt(source[cursor]) << 24)
                     | (Byte.toUnsignedInt(source[cursor + 1]) << 16)
@@ -266,13 +304,13 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
             return value;
         }
 
-        private long readLong(String field) {
+        long readLong(String field) {
             long high = Integer.toUnsignedLong(readInt(field));
             long low = Integer.toUnsignedLong(readInt(field));
             return (high << 32) | low;
         }
 
-        private String readSymbol(String field) {
+        String readSymbol(String field) {
             return readWord(MAX_SYMBOL_BYTES, field);
         }
 
@@ -280,7 +318,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
             return readWord(MAX_PAYLOAD_BYTES, field);
         }
 
-        private <E extends Enum<E>> E readEnum(Class<E> type, String field) {
+        <E extends Enum<E>> E readEnum(Class<E> type, String field) {
             String name = readWord(MAX_ENUM_BYTES, field);
             try {
                 return Enum.valueOf(type, name);
@@ -317,7 +355,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
         private void requireEnd() {
             if (cursor != source.length) {
                 throw new IllegalArgumentException(
-                        "trailing bytes after MindState V3: " + (source.length - cursor));
+                        "trailing bytes after MindState V4: " + (source.length - cursor));
             }
         }
     }
