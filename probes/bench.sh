@@ -364,6 +364,7 @@ table() {
   judge EpistemicRevisions 'VERDICT EPISTEMIC_REVISIONS_HELD cases=65 cases_none=0 mutants=19'
   judge MotivatedGoals 'VERDICT MOTIVATED_GOALS_HELD cases=64 cases_none=0'
   judge WitnessedIntents 'VERDICT WITNESSED_INTENTS_HELD cases=66 cases_none=0'
+  judge IntentCustody 'VERDICT INTENT_CUSTODY_HELD cases=18 cases_none=0'
   # The contract on the rows above, read off this table. `by_hand=` is the honest half of
   # the count: those probes exit with their own code, which is not a lie, only a second
   # place the contract lives (#1214).
