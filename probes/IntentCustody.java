@@ -72,7 +72,7 @@ public final class IntentCustody {
             java.nio.charset.StandardCharsets#US_ASCII
             java.security.MessageDigest#digest(byte[]) | getInstance(java.lang.String) | update(byte[])
             java.util.ArrayList#ArrayList(int) | add(E)
-            java.util.Arrays#copyOf(byte[],int) | equals(byte[],byte[])
+            java.util.Arrays#copyOf(byte[],int) | equals(byte[],byte[]) | hashCode(byte[])
             java.util.Collection#stream()
             java.util.HashSet#HashSet() | HashSet(java.util.Collection<? extends E>) | add(E) | size()
             java.util.HexFormat#formatHex(byte[]) | of() | parseHex(java.lang.CharSequence)
@@ -194,7 +194,9 @@ public final class IntentCustody {
                 .filter(m -> java.lang.reflect.Modifier.isPublic(m.getModifiers()))
                 .map(java.lang.reflect.Method::toGenericString).sorted().toList();
         check(publicMethods.equals(List.of(
+                "public boolean matrix.realworld.IssuedIntent.equals(java.lang.Object)",
                 "public byte[] matrix.realworld.IssuedIntent.canonicalBytes()",
+                "public int matrix.realworld.IssuedIntent.hashCode()",
                 "public matrix.causal.IntentPacket matrix.realworld.IssuedIntent.packet()",
                 "public static matrix.realworld.IssuedIntent matrix.realworld.IssuedIntent.restoreIssued(byte[],matrix.realworld.MindState,matrix.causal.PerceptInputs$MindInput)",
                 "public static matrix.realworld.IssuedIntent$Step matrix.realworld.IssuedIntent.step(matrix.realworld.MindState,matrix.causal.PerceptInputs$MindInput)")),

@@ -12,6 +12,12 @@ public final class IssuedIntent {
 
     private IssuedIntent(IntentPacket packet) { this.packet = packet; }
 
+    @Override public boolean equals(Object other) {
+        return other instanceof IssuedIntent issued && packet.equals(issued.packet);
+    }
+
+    @Override public int hashCode() { return Arrays.hashCode(canonicalBytes()); }
+
     public IntentPacket packet() { return packet; }
     public byte[] canonicalBytes() { return IntentPacketCodec.encode(packet); }
 
