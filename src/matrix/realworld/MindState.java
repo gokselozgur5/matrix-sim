@@ -316,6 +316,13 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
             this.source = source;
         }
 
+        String readCommitment() {
+            requireRemaining(32, "SHA-256 prefix");
+            String hex = java.util.HexFormat.of().formatHex(source, cursor, cursor + 32);
+            cursor += 32;
+            return hex;
+        }
+
         boolean readFlag(String field) {
             int value = readInt(field);
             if (value != 0 && value != 1) throw new IllegalArgumentException("invalid " + field);
