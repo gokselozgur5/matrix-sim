@@ -21,7 +21,17 @@ final class MotivationTransition {
     }
 
     void receive(List<MemoryTrace> history, MemoryTrace current) {
-        if (context(current) instanceof PresentedContext.Ack || context(current) instanceof PresentedContext.Help) {
+        var target = current.interpretation().presentedClaim().speech().target();
+        if (target.isPresent()) {
+            Principal source = current.interpretation().perceivedSource();
+            retained.values().removeIf(row -> retires(row, target.get(), source));
+            proposed.values().removeIf(row -> retires(row, target.get(), source));
+        } else if (context(current) instanceof PresentedContext.Clock sample && firstPerson(current)) {
+            if (sample.reading() <= horizon(clock)) return;
+            clock = Optional.of(current);
+            retained.values().removeIf(row -> expired(row.first()));
+            proposed.values().removeIf(row -> expired(row.first()));
+        } else if (context(current) instanceof PresentedContext.Ack || context(current) instanceof PresentedContext.Help) {
             for (int i = history.size() - 1; i >= 0; i--) {
                 MemoryTrace partner = history.get(i);
                 if (!original(partner) || expired(partner)) continue;
@@ -36,6 +46,14 @@ final class MotivationTransition {
 
     private boolean expired(MemoryTrace trace) {
         return context(trace) instanceof PresentedContext.Notice notice && horizon(clock) > notice.slot();
+    }
+
+    private static boolean retires(Row row, PerceptRef target, Principal source) {
+        return targets(row.first(), target, source) || targets(row.second(), target, source);
+    }
+
+    static boolean targets(MemoryTrace trace, PerceptRef target, Principal source) {
+        return trace.basis().equals(target) && trace.interpretation().perceivedSource().equals(source);
     }
 
     Motivation finish() {
