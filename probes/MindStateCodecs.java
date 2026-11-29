@@ -316,13 +316,13 @@ public final class MindStateCodecs {
                 task.parse().forEach(units::add); task.analyze();
                 if (diagnostics.getDiagnostics().stream().anyMatch(d ->
                         d.getKind() == javax.tools.Diagnostic.Kind.ERROR)) return false;
-                return inspect(task, units);
+                return inspect(task, units, false) && inspect(task, units, true);
             }
         } catch (Exception failure) { return false; }
     }
 
     private static boolean inspect(com.sun.source.util.JavacTask task,
-            List<com.sun.source.tree.CompilationUnitTree> units) {
+            List<com.sun.source.tree.CompilationUnitTree> units, boolean withReduction) {
         var trees = com.sun.source.util.Trees.instance(task);
         var types = task.getTypes();
         var mind = task.getElements().getTypeElement("matrix.realworld.MindState");
@@ -595,6 +595,86 @@ public final class MindStateCodecs {
         Set<String> observedEnums = new java.util.LinkedHashSet<>();
         Set<javax.lang.model.element.ExecutableElement> virtualTargets =
                 new java.util.LinkedHashSet<>();
+        if (withReduction) {
+            todo.add("matrix.realworld.MindReducer#reduce(matrix.realworld.MindState,matrix.causal.PerceptInputs.MindInput)");
+            allowedCalls = new java.util.HashSet<>(allowedCalls);
+            allowedCalls.addAll(Set.of(
+                    "java.io.ByteArrayOutputStream#toByteArray()",
+                    "java.io.ByteArrayOutputStream#write(int)",
+                    "java.io.ByteArrayOutputStream#writeBytes(byte[])",
+                    "java.lang.Enum#name()",
+                    "java.lang.Math#addExact(long,long)",
+                    "java.lang.String#getBytes(java.nio.charset.Charset)",
+                    "java.security.MessageDigest#digest(byte[])",
+                    "java.security.MessageDigest#getInstance(java.lang.String)",
+                    "java.security.MessageDigest#update(byte[])",
+                    "java.util.ArrayDeque#addLast(java.lang.Object)",
+                    "java.util.ArrayDeque#removeFirst()",
+                    "java.util.ArrayDeque#size()",
+                    "java.util.ArrayList#get(int)",
+                    "java.util.ArrayList#remove(int)",
+                    "java.util.ArrayList#set(int,java.lang.Object)",
+                    "java.util.ArrayList#size()",
+                    "java.util.HexFormat#formatHex(byte[])",
+                    "java.util.HexFormat#parseHex(java.lang.CharSequence)",
+                    "java.util.List#get(int)",
+                    "java.util.List#of(java.lang.Object)",
+                    "java.util.TreeMap#containsKey(java.lang.Object)",
+                    "java.util.TreeMap#values()",
+                    "matrix.causal.CausalId.Percept#sequence()",
+                    "matrix.causal.CausalId.Percept#tick()",
+                    "matrix.causal.CausalRecord.MemoryRef#sequence()",
+                    "matrix.causal.CausalRecord.Payload#text()",
+                    "matrix.causal.CausalRecord.PerceptReceipt#channel()",
+                    "matrix.causal.CausalRecord.PerceptReceipt#content()",
+                    "matrix.causal.CausalRecord.PerceptReceipt#fidelity()",
+                    "matrix.causal.CausalRecord.PerceptReceipt#perceivedSource()",
+                    "matrix.causal.CausalRecord.PerceptReceipt#presentedClaim()",
+                    "matrix.causal.CausalRecord.PerceptReceipt#uncertaintyBasisPoints()",
+                    "matrix.causal.CausalRecord.PresentedClaim#claimClass()",
+                    "matrix.causal.CausalRecord.Principal#key()",
+                    "matrix.causal.CausalRecord.Principal#kind()",
+                    "matrix.causal.CausalRecord.Subject#key()",
+                    "matrix.causal.PerceptInputs.MindInput#receipts()",
+                    "matrix.causal.PerceptInputs.MindInput#subject()",
+                    "matrix.causal.PerceptInputs.MindInput#tick()",
+                    "matrix.realworld.EpistemicJournal.Checkpoint#commitment()",
+                    "matrix.realworld.EpistemicJournal.Episode#earlier()",
+                    "matrix.realworld.MindState#history()",
+                    "matrix.realworld.MindState#journal()",
+                    "matrix.realworld.MindState#revision()",
+                    "matrix.realworld.MindState#subject()",
+                    "matrix.realworld.MindState.InterpretationV1#channel()",
+                    "matrix.realworld.MindState.InterpretationV1#presentedContent()",
+                    "matrix.realworld.MindState.InterpretationV1#presentedFidelity()",
+                    "matrix.realworld.MindState.InterpretationV1#uncertaintyBasisPoints()",
+                    "matrix.realworld.MindState.MemoryTrace#replacementAssertion()"));
+            allowedNews = new java.util.HashSet<>(allowedNews);
+            allowedNews.addAll(Set.of(
+                    "java.io.ByteArrayOutputStream#<init>()",
+                    "java.lang.IllegalStateException#<init>(java.lang.String,java.lang.Throwable)",
+                    "java.util.ArrayDeque#<init>(java.util.Collection)",
+                    "java.util.ArrayList#<init>()",
+                    "java.util.ArrayList#<init>(java.util.Collection)"));
+            allowedFields = new java.util.HashSet<>(allowedFields);
+            allowedFields.addAll(Set.of(
+                    "java.nio.charset.StandardCharsets#US_ASCII",
+                    "matrix.causal.CausalRecord.Act#WITHDRAW",
+                    "matrix.causal.CausalRecord.PerceptReceipt#id",
+                    "matrix.causal.CausalRecord.PerceptReceipt#subject",
+                    "matrix.realworld.EpistemicJournal#checkpoint",
+                    "matrix.realworld.EpistemicJournal#events",
+                    "matrix.realworld.EpistemicRevision#active",
+                    "matrix.realworld.EpistemicRevision#events",
+                    "matrix.realworld.EpistemicRevision#history",
+                    "matrix.realworld.EpistemicRevision#overflow",
+                    "matrix.realworld.MindState.EpistemicStatus#CAPACITY_BLOCKED",
+                    "matrix.realworld.MindState.EpistemicStatus#UNRESOLVED",
+                    "matrix.realworld.MindState.MemoryTrace#basis",
+                    "matrix.realworld.MindState.MemoryTrace#id",
+                    "matrix.realworld.MindState.Overflow#CAPACITY_BLOCKED",
+                    "matrix.realworld.MindState.Overflow#NONE"));
+        }
         todo.add(key(doors.get(0), types));
         while (!todo.isEmpty()) {
             String method = todo.remove(); if (!seen.add(method)) continue;
