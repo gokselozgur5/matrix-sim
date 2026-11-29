@@ -81,6 +81,8 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
                 PresentedClaim asserted = replacementAssertion.get();
                 PresentedClaim received = interpretation.presentedClaim();
                 if (received.speech().act() != Act.RECALL_CORRECTION
+                        || !received.speech().target().orElseThrow().subject().equals(basis.subject())
+                        || received.speech().target().get().id().compareTo(basis.id()) >= 0
                         || !received.speech().replacement().orElseThrow().equals(asserted.position())
                         || !asserted.relatable() || asserted.speech().act() != Act.ASSERT) {
                     throw new IllegalArgumentException("invalid interpreted replacement");
