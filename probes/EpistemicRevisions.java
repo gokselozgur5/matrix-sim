@@ -39,6 +39,36 @@ public final class EpistemicRevisions {
         cases++;
     }
 
+    private static void revisionCases() {
+        var state = step(birth(), say("door", "a"), say("door", "b"), say("door", "c"));
+        check(state.journal().active().size() == 3, "one claim has three independent pairs");
+        var wrong = deliver(state, new Principal(PrincipalKind.HUMAN, "alias"), revise(ref(1, 0), null));
+        check(wrong.journal().equals(state.journal()), "different claimed source cannot retire");
+        var withdrawn = step(wrong, revise(ref(1, 0), null));
+        var events = withdrawn.journal().events();
+        check(events.size() == 5 && withdrawn.journal().active().equals(List.of(events.get(2).episode())),
+                "exactly two closes preserve b/c");
+        for (int i = 0; i < 2; i++) {
+            var close = events.get(3 + i);
+            check(close.episode().equals(events.get(i).episode())
+                    && close.disposition() == EpistemicJournal.Disposition.PROVISIONALLY_SETTLED
+                    && close.revision().orElseThrow().basis().equals(ref(3, 0))
+                    && close.revision().get().interpretation().presentedClaim().speech().target().get().equals(ref(1, 0)),
+                    "ordered accountable close " + i);
+        }
+        check(withdrawn.history().get(0).interpretation().status() == MindState.EpistemicStatus.PREMISE_WITHDRAWN
+                && step(withdrawn, say("door", "b")).journal().equals(withdrawn.journal()), "retirement excludes future opens");
+        var ab = step(birth(), say("door", "a"), say("door", "b"));
+        var toB = step(ab, revise(ref(1, 0), "b"));
+        check(toB.journal().active().isEmpty() && toB.journal().events().size() == 2, "A-to-B closes only");
+        var toC = step(ab, revise(ref(1, 0), "c"));
+        var bc = toC.journal().active().get(0);
+        check(toC.history().get(0).interpretation().status() == MindState.EpistemicStatus.MEMORY_RECONSOLIDATED
+                && bc.relation().equals(new EpistemicJournal.Relation(new ClaimKey("door"), new ClaimPosition("b"), new ClaimPosition("c")))
+                && bc.current().basis().equals(ref(2, 0)), "A-to-C opens fresh B/C");
+        check(step(toC, revise(ref(2, 0), null)).journal().active().isEmpty(), "replacement can itself be retired");
+    }
+
     public static void main(String[] args) {
         if (args.length != 0) System.exit(Probes.Outcome.REFUSED.code());
         var state = step(birth(), say("door", "a"), say("door", "a"), say("door", "b"));
@@ -46,6 +76,7 @@ public final class EpistemicRevisions {
         check(only.earlier().basis().equals(ref(1, 1)) && only.current().basis().equals(ref(1, 2)), "newest same-input anchor");
         check(step(state, say("door", "a")).journal().equals(state.journal()), "repeat retains original anchors");
         check(step(state) == state, "empty input is the exact prior value");
+        revisionCases();
         Probes.leave("VERDICT EPISTEMIC_REVISIONS_HELD cases=" + cases, true);
     }
 }
