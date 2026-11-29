@@ -197,7 +197,7 @@ SNAPSHOT tick=500 sha=af0ece8a8573f0e29bced2fb7c03be9e49aaaca74c1ee63cb61ecfbbdb
 SNAPSHOT_MATCHES_DIGEST=true
 ```
 
-Snapshot measured for #1697, seed 42 — the default when `--seed` is absent. The `SNAPSHOT` sha and its byte count are a pin on the digest walk, so every declared digest move rewrites them — and they stopped being hand-checked numbers with #967: the pair lives in `.github/canonical-snapshot`, and the litany runs this command on every push, refusing a moved pin and a `SNAPSHOT_MATCHES_DIGEST=false` verdict alike. A move that forgets this block is red before the merge button, which is the only form of doc truth that survives the next crew.
+Snapshot measured for #1698, seed 42 — the default when `--seed` is absent. The `SNAPSHOT` sha and its byte count are a pin on the digest walk, so every declared digest move rewrites them — and they stopped being hand-checked numbers with #967: the pair lives in `.github/canonical-snapshot`, and the litany runs this command on every push, refusing a moved pin and a `SNAPSHOT_MATCHES_DIGEST=false` verdict alike. A move that forgets this block is red before the merge button, which is the only form of doc truth that survives the next crew.
 
 **Scenario flags** fire a console command inside a headless run, so a scenario is reproducible without a human at the keyboard — `--sink-at T` scuttles the active ship in tick *T*'s zion slot (#119), `--sink-every N` files that same order every *N* ticks (#905), `--reload-at T` fires the Architect's reload right before tick *T* (#128; with `--chronos` the epoch seals onto the record first, written before the purge). The fleet only exists to be sunk after it launches:
 
