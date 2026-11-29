@@ -152,9 +152,9 @@ public final class MindReducers {
                     .getModifiers())
                     && MindReducer.class.getDeclaredConstructors()[0].getParameterCount() == 0,
                     "exact-class-and-private-constructor");
-            roster(MindState.EpistemicStatus.values().length == 1
-                    && MindState.EpistemicStatus.values()[0]
-                    == MindState.EpistemicStatus.UNRESOLVED, "closed-v1-status");
+            roster(Arrays.stream(MindState.EpistemicStatus.values()).map(Enum::name).collect(
+                    java.util.stream.Collectors.toSet()).equals(Set.of("UNRESOLVED", "PREMISE_WITHDRAWN",
+                    "MEMORY_RECONSOLIDATED", "CAPACITY_BLOCKED")), "closed-v4-status");
         } catch (RuntimeException failure) {
             roster(false, "reflection-roster");
         }
@@ -338,12 +338,12 @@ public final class MindReducers {
                 javax.lang.model.element.Modifier.STATIC))) return false;
 
         Set<String> allowedCalls = Set.of(
-                "java.lang.Math#addExact(long,long)", "java.lang.Math#min(int,int)",
+                "java.lang.Math#addExact(long,long)", "matrix.realworld.MindState#journal()",
+                "matrix.realworld.EpistemicRevision#receive(matrix.realworld.MindState.MemoryTrace)",
+                "matrix.realworld.EpistemicJournal#append(java.util.List)",
                 "java.lang.Object#<init>()",
-                "java.util.ArrayList#add(java.lang.Object)",
-                "java.util.ArrayList#addAll(java.util.Collection)",
                 "java.util.List#get(int)", "java.util.List#isEmpty()",
-                "java.util.List#size()", "java.util.List#subList(int,int)",
+                "java.util.List#size()",
                 "java.util.Objects#requireNonNull(java.lang.Object,java.lang.String)",
                 "matrix.causal.CausalId.Percept#tick()",
                 "matrix.causal.CausalRecord.PerceptReceipt#channel()",
@@ -363,12 +363,14 @@ public final class MindReducers {
                 "matrix.realworld.MindState.MemoryTrace#basis()");
         Set<String> allowedConstructors = Set.of(
                 "java.lang.IllegalArgumentException#<init>(java.lang.String)",
-                "java.util.ArrayList#<init>(int)",
+                "matrix.realworld.EpistemicRevision#<init>(matrix.realworld.MindState)",
                 "matrix.causal.CausalRecord.MemoryRef#<init>(matrix.causal.CausalRecord.Subject,long,int)",
-                "matrix.realworld.MindState#<init>(matrix.causal.CausalRecord.Subject,long,java.util.List)",
+                "matrix.realworld.MindState#<init>(matrix.causal.CausalRecord.Subject,long,java.util.List,matrix.realworld.MindState.Overflow,matrix.realworld.EpistemicJournal)",
                 "matrix.realworld.MindState.InterpretationV1#<init>(matrix.causal.CausalRecord.Channel,matrix.causal.CausalRecord.Payload,matrix.causal.CausalRecord.Principal,int,matrix.causal.CausalRecord.Fidelity,matrix.realworld.MindState.EpistemicStatus,matrix.causal.CausalRecord.PresentedClaim)",
                 "matrix.realworld.MindState.MemoryTrace#<init>(matrix.causal.CausalRecord.MemoryRef,matrix.causal.CausalRecord.PerceptRef,matrix.realworld.MindState.InterpretationV1)");
         Set<String> allowedFields = Set.of(
+                "matrix.realworld.EpistemicRevision#events", "matrix.realworld.EpistemicRevision#history",
+                "matrix.realworld.EpistemicRevision#overflow",
                 "matrix.realworld.MindState#MAX_HISTORY_V1",
                 "matrix.realworld.MindState.EpistemicStatus#UNRESOLVED");
         Set<String> violations = new java.util.LinkedHashSet<>();
