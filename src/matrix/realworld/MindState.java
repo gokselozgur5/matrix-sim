@@ -123,34 +123,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
 
         ArrayList<MemoryTrace> history = new ArrayList<>(count);
         for (int i = 0; i < count; i++) {
-            Subject memorySubject = new Subject(in.readSymbol("memory subject"));
-            long memoryRevision = in.readLong("memory revision");
-            int memorySequence = in.readInt("memory sequence");
-            Subject basisSubject = new Subject(in.readSymbol("basis subject"));
-            long perceptTick = in.readLong("percept tick");
-            int perceptSequence = in.readInt("percept sequence");
-
-            Channel channel = in.readEnum(Channel.class, "channel");
-            Payload content = new Payload(in.readPayload("presented content"));
-            PrincipalKind principalKind = in.readEnum(PrincipalKind.class,
-                    "perceived principal kind");
-            Principal perceivedSource = new Principal(principalKind,
-                    in.readSymbol("perceived principal key"));
-            int uncertainty = in.readInt("uncertainty basis points");
-            Fidelity fidelity = in.readEnum(Fidelity.class, "presented fidelity");
-            EpistemicStatus status = in.readEnum(EpistemicStatus.class,
-                    "epistemic status");
-            ClaimClass claimClass = in.readEnum(ClaimClass.class, "claim class");
-            PresentedClaim claim = new PresentedClaim(claimClass,
-                    new ClaimKey(in.readSymbol("claim key")),
-                    new ClaimPosition(in.readSymbol("claim position")));
-
-            history.add(new MemoryTrace(
-                    new MemoryRef(memorySubject, memoryRevision, memorySequence),
-                    new PerceptRef(basisSubject,
-                            new Percept(perceptTick, perceptSequence)),
-                    new InterpretationV1(channel, content, perceivedSource,
-                            uncertainty, fidelity, status, claim)));
+            history.add(readTrace(in));
         }
         in.requireEnd();
         return new MindState(subject, revision, history);
@@ -164,25 +137,60 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
         writeLong(out, revision);
         writeInt(out, history.size());
         for (MemoryTrace trace : history) {
-            writeWord(out, trace.id().subject().key().value());
-            writeLong(out, trace.id().revision());
-            writeInt(out, trace.id().sequence());
-            writeWord(out, trace.basis().subject().key().value());
-            writeLong(out, trace.basis().id().tick());
-            writeInt(out, trace.basis().id().sequence());
-            InterpretationV1 interpretation = trace.interpretation();
-            writeWord(out, interpretation.channel().name());
-            writeWord(out, interpretation.presentedContent().text());
-            writeWord(out, interpretation.perceivedSource().kind().name());
-            writeWord(out, interpretation.perceivedSource().key().value());
-            writeInt(out, interpretation.uncertaintyBasisPoints());
-            writeWord(out, interpretation.presentedFidelity().name());
-            writeWord(out, interpretation.status().name());
-            writeWord(out, interpretation.presentedClaim().claimClass().name());
-            writeWord(out, interpretation.presentedClaim().claim().key().value());
-            writeWord(out, interpretation.presentedClaim().position().key().value());
+            writeTrace(out, trace);
         }
         return out.toByteArray();
+    }
+
+    static MemoryTrace readTrace(Reader in) {
+        Subject memorySubject = new Subject(in.readSymbol("memory subject"));
+        long memoryRevision = in.readLong("memory revision");
+        int memorySequence = in.readInt("memory sequence");
+        Subject basisSubject = new Subject(in.readSymbol("basis subject"));
+        long perceptTick = in.readLong("percept tick");
+        int perceptSequence = in.readInt("percept sequence");
+
+        Channel channel = in.readEnum(Channel.class, "channel");
+        Payload content = new Payload(in.readPayload("presented content"));
+        PrincipalKind principalKind = in.readEnum(PrincipalKind.class,
+                "perceived principal kind");
+        Principal perceivedSource = new Principal(principalKind,
+                in.readSymbol("perceived principal key"));
+        int uncertainty = in.readInt("uncertainty basis points");
+        Fidelity fidelity = in.readEnum(Fidelity.class, "presented fidelity");
+        EpistemicStatus status = in.readEnum(EpistemicStatus.class,
+                "epistemic status");
+        ClaimClass claimClass = in.readEnum(ClaimClass.class, "claim class");
+        PresentedClaim claim = new PresentedClaim(claimClass,
+                new ClaimKey(in.readSymbol("claim key")),
+                new ClaimPosition(in.readSymbol("claim position")));
+
+        return new MemoryTrace(
+                new MemoryRef(memorySubject, memoryRevision, memorySequence),
+                new PerceptRef(basisSubject,
+                        new Percept(perceptTick, perceptSequence)),
+                new InterpretationV1(channel, content, perceivedSource,
+                        uncertainty, fidelity, status, claim));
+    }
+
+    static void writeTrace(ByteArrayOutputStream out, MemoryTrace trace) {
+        writeWord(out, trace.id().subject().key().value());
+        writeLong(out, trace.id().revision());
+        writeInt(out, trace.id().sequence());
+        writeWord(out, trace.basis().subject().key().value());
+        writeLong(out, trace.basis().id().tick());
+        writeInt(out, trace.basis().id().sequence());
+        InterpretationV1 interpretation = trace.interpretation();
+        writeWord(out, interpretation.channel().name());
+        writeWord(out, interpretation.presentedContent().text());
+        writeWord(out, interpretation.perceivedSource().kind().name());
+        writeWord(out, interpretation.perceivedSource().key().value());
+        writeInt(out, interpretation.uncertaintyBasisPoints());
+        writeWord(out, interpretation.presentedFidelity().name());
+        writeWord(out, interpretation.status().name());
+        writeWord(out, interpretation.presentedClaim().claimClass().name());
+        writeWord(out, interpretation.presentedClaim().claim().key().value());
+        writeWord(out, interpretation.presentedClaim().position().key().value());
     }
 
     private static void writeWord(ByteArrayOutputStream out, String value) {
