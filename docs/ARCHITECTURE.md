@@ -296,6 +296,25 @@ presence at a different site in the same slot. The complete input spells
 acquired register, perceived clock basis and its separate capacity disposition.
 The same restored mind derives the same alternatives. Intent belongs to #1699.
 
+### Witnessed departure (#1699)
+
+A resident deliberates on the first perceived reading that reaches a due slot.
+The original highest clock occurrence must still stand after the entire input.
+Withdrawing or correcting it preserves elapsed opportunity and defers the choice.
+A later equal reading cannot retry that departure.
+
+One reachable due reservation supplies its own destination. With several, one
+assistance episode can interrupt acknowledged appointments only if its costs cite
+each appointment at a competing place and every ACK predates the opening revision.
+Two eligible episodes defer even when one request opened both. The choice cites
+the clock, selected goal and the basis of every displaced reservation.
+
+A phase returns each subject's revised mind and any issued intent. The proposal
+projection orders residents by tick, subject and local sequence. Neutral intent
+terms describe the act. Recovering an issued proposal from bytes requires the
+same decision from the current prior and allocated input. World validation and
+commitment follow in their own phases.
+
 ## Sequence — jack-in and the death rule
 
 ```mermaid
