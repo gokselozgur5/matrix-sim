@@ -275,6 +275,9 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
         }
     }
 
+    /** Derive every situated alternative from this sealed resident value. */
+    public GoalOptions goalOptions() { return GoalReachability.from(this); }
+
     /** Birth has identity but no fabricated experience. */
     public static MindState initial(Subject subject) {
         return new MindState(subject, 0, List.of());
