@@ -471,6 +471,15 @@ public final class PerceptInputs {
         Set<String> allocationAuditReads = new LinkedHashSet<>();
 
         Set<String> allowedCalls = Set.of(
+                "matrix.causal.CausalRecord.PresentedClaim#relation()",
+                "matrix.causal.CausalRecord.PresentedClaim#speech()",
+                "matrix.causal.CausalRecord.Speech#act()",
+                "matrix.causal.CausalRecord.Speech#target()",
+                "matrix.causal.CausalRecord.Speech#replacement()",
+                "matrix.causal.CausalRecord.Speech#compareTo(matrix.causal.CausalRecord.Speech)",
+                "matrix.causal.CausalRecord.PerceptRef#subject()",
+                "matrix.causal.CausalRecord.PerceptRef#id()",
+                "java.util.Optional#isPresent()", "java.util.Optional#get()",
                 "matrix.causal.CausalId#canonical()",
                 "java.lang.Enum#compareTo(java.lang.Enum)",
                 "java.lang.Enum#name()",
