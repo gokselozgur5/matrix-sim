@@ -23,6 +23,8 @@ final class MotivationTransition {
     void receive(List<MemoryTrace> history, MemoryTrace current) {
         var target = current.interpretation().presentedClaim().speech().target();
         if (target.isPresent()) {
+            if (!target.get().subject().equals(current.basis().subject())
+                    || target.get().id().compareTo(current.basis().id()) >= 0) return;
             Principal source = current.interpretation().perceivedSource();
             removeRetired(retained, target.get(), source);
             removeRetired(proposed, target.get(), source);
