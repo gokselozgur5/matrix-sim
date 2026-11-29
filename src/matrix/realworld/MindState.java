@@ -191,11 +191,12 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
             TreeMap<PerceptRef, MemoryTrace> copies = new TreeMap<>(retained);
             for (var episode : journal.checkpoint().active()) checkBases(copies, episode);
             for (var event : journal.events()) checkBases(copies, event.episode());
+            TreeMap<PerceptRef, MemoryTrace> rawCauses = new TreeMap<>();
             for (var event : journal.events()) {
                 if (event.revision().isEmpty()) continue;
                 var cause = event.revision().get();
-                var witness = retained.get(cause.basis());
-                MemoryTrace copy = copies.putIfAbsent(cause.basis(), cause);
+                var witness = copies.get(cause.basis());
+                MemoryTrace copy = witness != null ? witness : rawCauses.putIfAbsent(cause.basis(), cause);
                 if (copy != null) copy.checkCopy(cause, true);
                 var target = cause.interpretation().presentedClaim().speech().target().orElseThrow();
                 var premise = retained.get(target);
