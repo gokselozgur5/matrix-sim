@@ -317,7 +317,7 @@ table() {
   judge VerdictCensus 'VERDICT VERDICT_CENSUS_STATED unasked=75 unresolved=9 unmatched=17 read_none=0'
   judge GrammarTwins 'VERDICT GRAMMAR_TWINS_AGREE writer_only=0 reader_only=0 diverged=0 read_none=0'
   judge SealHygiene  'VERDICT SEAL_HYGIENE_HELD breaks=0 checked_none=0'
-  judge SnapshotCertificates 'VERDICT SNAPSHOT_CERTIFICATES short_factory=false matches_digest=true'
+  judge SnapshotCertificates 'VERDICT SNAPSHOT_CERTIFICATES short_factory=false matches_digest=true digests_none=0'
   # D-066's first runtime seam (#1686). Six nested records share one parser but
   # remain different Java types; the probe drives boundary values, malformed
   # text, every cross-domain pair, and every pair in a generated prefix corpus.

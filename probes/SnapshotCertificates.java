@@ -6,6 +6,7 @@ import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.HexFormat;
+import java.util.List;
 
 /** Checks the public factory and the live snapshot against the emitted digest (#794). */
 public final class SnapshotCertificates {
@@ -19,14 +20,17 @@ public final class SnapshotCertificates {
         Snapshot snapshot = sim.snapshotNow();
         String sha = HexFormat.of().formatHex(
                 MessageDigest.getInstance("SHA-256").digest(snapshot.bytes()));
-        String line = "DIGEST tick=" + DIGEST_TICK + " sha=" + sha;
+        String prefix = "DIGEST tick=" + DIGEST_TICK + " sha=";
+        List<String> digests = events.toString(StandardCharsets.UTF_8).lines()
+                .filter(line -> line.startsWith(prefix)).toList();
         boolean matchesDigest = snapshot.tick() == DIGEST_TICK
                 && sha.equals(snapshot.sha256Hex())
-                && events.toString(StandardCharsets.UTF_8).lines().anyMatch(line::equals);
+                && digests.equals(List.of(prefix + sha));
         System.out.println(snapshot.format());
         boolean shortFactory = reportWorldOnlyFactory(sim, snapshot);
         Probes.leave("VERDICT SNAPSHOT_CERTIFICATES short_factory=" + shortFactory
-                + " matches_digest=" + matchesDigest, !shortFactory && matchesDigest);
+                + " matches_digest=" + matchesDigest + " digests_none=" + (digests.isEmpty() ? 1 : 0),
+                !shortFactory && matchesDigest);
     }
 
     private static boolean reportWorldOnlyFactory(Simulation sim, Snapshot canonical)
