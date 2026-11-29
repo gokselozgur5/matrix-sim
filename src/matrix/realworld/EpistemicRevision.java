@@ -5,6 +5,10 @@ import java.util.List;
 import java.util.Optional;
 import java.util.TreeMap;
 import matrix.causal.CausalRecord.RelationMode;
+import matrix.causal.CausalRecord.Act;
+import matrix.causal.CausalRecord.PerceptRef;
+import matrix.causal.CausalRecord.PresentedClaim;
+import matrix.causal.CausalRecord.Speech;
 import matrix.realworld.EpistemicJournal.*;
 import matrix.realworld.MindState.MemoryTrace;
 
@@ -18,6 +22,49 @@ final class EpistemicRevision {
     EpistemicRevision(MindState prior) {
         history = new ArrayList<>(prior.history());
         for (Episode episode : prior.journal().active()) active.put(episode.relation(), episode);
+    }
+
+    void receive(MemoryTrace current) {
+        MemoryTrace interpreted = open(revise(current));
+        if (history.size() == MindState.MAX_HISTORY_V1) history.remove(0);
+        history.add(interpreted);
+    }
+
+    private MemoryTrace revise(MemoryTrace current) {
+        Speech speech = current.interpretation().presentedClaim().speech();
+        if (speech.act() == Act.ASSERT) return current;
+        PerceptRef target = speech.target().orElseThrow();
+        MemoryTrace cited = null;
+        int index = -1;
+        for (int i = 0; i < history.size(); i++) {
+            if (history.get(i).basis().equals(target)) {
+                cited = history.get(i);
+                index = i;
+                break;
+            }
+        }
+        if (cited == null) {
+            for (Episode episode : active.values()) {
+                cited = episode.anchor(target);
+                if (cited != null) break;
+            }
+        }
+        if (cited == null || cited.assertion().isEmpty()
+                || !cited.interpretation().perceivedSource().equals(current.interpretation().perceivedSource())) return current;
+
+        if (index >= 0) history.set(index, cited.withStatus(speech.act() == Act.WITHDRAW
+                ? MindState.EpistemicStatus.PREMISE_WITHDRAWN : MindState.EpistemicStatus.MEMORY_RECONSOLIDATED));
+        for (Episode episode : List.copyOf(active.values())) {
+            if (episode.anchor(target) == null) continue;
+            Event close = new Event(new EventId(current.id().revision(), events.size()), episode, Optional.of(current));
+            EpistemicJournal.apply(active, close);
+            events.add(close);
+        }
+        if (speech.act() == Act.WITHDRAW) return current;
+        PresentedClaim old = cited.assertion().orElseThrow();
+        PresentedClaim replacement = new PresentedClaim(old.claimClass(), old.claim(),
+                speech.replacement().orElseThrow(), old.relation(), Speech.assertion());
+        return new MemoryTrace(current.id(), current.basis(), current.interpretation(), Optional.of(replacement));
     }
 
     private MemoryTrace open(MemoryTrace current) {
