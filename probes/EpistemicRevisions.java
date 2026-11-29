@@ -96,6 +96,30 @@ public final class EpistemicRevisions {
                 "commitment binds exact oldest event bytes");
     }
 
+    private static int traceBytes(MindState.MemoryTrace trace) {
+        return new MindState(SUBJECT, trace.id().revision(), List.of(trace)).canonicalBytes().length
+                - birth().canonicalBytes().length;
+    }
+
+    private static int eventBytes(EpistemicJournal.Event event) {
+        int bytes = 4 + 12 + traceBytes(event.episode().earlier()) + traceBytes(event.episode().current());
+        return event.revision().isEmpty() ? bytes : bytes + 12 + traceBytes(event.revision().get());
+    }
+
+    private static void siblingClosures() {
+        var abc = step(birth(), say("door", "a"), say("door", "b"), say("door", "c"));
+        var state = noise(step(abc, revise(ref(1, 0), null)), 65);
+        var journal = state.journal();
+        var events = journal.events();
+        refused(() -> new EpistemicJournal(journal.checkpoint(), events.subList(0, 4)), "retired target still active after sibling CLOSE");
+        byte[] bytes = state.canonicalBytes();
+        int countAt = bytes.length - 4;
+        for (var event : events) countAt -= eventBytes(event);
+        java.nio.ByteBuffer.wrap(bytes).putInt(countAt, 4);
+        byte[] forged = Arrays.copyOf(bytes, bytes.length - eventBytes(events.get(4)));
+        refused(() -> MindState.fromCanonicalBytes(forged), "decoder refuses omitted sibling even after narrative eviction");
+    }
+
     private static void residentContradictions() {
         var ab = step(birth(), say("door", "a"), say("door", "b"));
         var withdrawn = step(ab, revise(ref(1, 0), null));
@@ -282,6 +306,7 @@ public final class EpistemicRevisions {
         compact();
         framesAndOrdering();
         residentContradictions();
+        siblingClosures();
         boundedBytes();
     }
 
