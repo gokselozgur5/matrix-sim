@@ -1,4 +1,6 @@
 import matrix.Simulation;
+import matrix.core.Config;
+import matrix.core.SystemState;
 
 import java.io.IOException;
 import java.lang.management.GarbageCollectorMXBean;
@@ -86,7 +88,8 @@ import java.util.regex.Pattern;
  *
  * <p>The cascade and full-arc figures come from one canonical arc run
  * after the repeats, so they inherit a warm compiler; they are still one
- * sample each and still move (602-782 at seed 42 across thirteen runs).
+ * sample each. A separate run locates the half-infection-to-overflow window
+ * before measurement starts. A run without overflow has no cascade sample.
  * {@code gc_collections} counts collections during that arc rather than
  * the JVM's lifetime total, which is what the errata's "per full arc"
  * always meant and the only reading that survives a repeat phase.
@@ -146,7 +149,7 @@ public final class AllocMeter {
     /** A median further than this above its own floor, in percent, is still on the ramp (#979). */
     static final int STEADY_SETTLE_PCT = 5;
 
-    public static void main(String[] args) throws IOException, InterruptedException {
+    public static void main(String[] args) throws IOException, InterruptedException, ReflectiveOperationException {
         matrix.Streams.utf8();
         if (args.length > 0 && "--selfcheck".equals(args[0])) {
             selfcheck();
@@ -183,27 +186,30 @@ public final class AllocMeter {
                 ? samples[runs / 2]
                 : (samples[runs / 2 - 1] + samples[runs / 2]) / 2;
 
+        CascadeWindow cascade = observeCascade(seed);
         Simulation sim = new Simulation(seed, null, null);
-
-        sim.run(500); // warmup, so the arc's windows open where they always opened
-
-        long a0 = threads.getThreadAllocatedBytes(self);
+        sim.run(500);
         // The collectors have already run during the repeats, so the lifetime
         // total is no longer a per-arc count. Take the delta across the arc,
         // which is what the errata's row says and what it always wanted.
         long gc0 = gcCollections();
-        sim.run(3_000); // through the steady window and on to the storm
-        long a2 = threads.getThreadAllocatedBytes(self);
-        sim.run(500); // cascade window: ticks 3500-4000, infection near peak
-        long a3 = threads.getThreadAllocatedBytes(self);
-        sim.run(2_000); // finish the arc
+        long a0 = threads.getThreadAllocatedBytes(self);
+        long cascadeBytesPerTick = 0;
+        if (cascade != null) {
+            advanceTo(sim, cascade.firstTick() - 1);
+            long before = threads.getThreadAllocatedBytes(self);
+            advanceTo(sim, cascade.overflowTick());
+            cascadeBytesPerTick = (threads.getThreadAllocatedBytes(self) - before)
+                    / (cascade.overflowTick() - cascade.firstTick() + 1);
+        }
+        advanceTo(sim, 6_000);
         long a4 = threads.getThreadAllocatedBytes(self);
         long gcCount = gcCollections() - gc0;
         int ranAt = matrix.core.Config.ecoScale();
 
         System.out.println("ALLOC seed=" + seed
                 + " steady_bytes_per_tick=" + steady
-                + " cascade_bytes_per_tick=" + (a3 - a2) / 500
+                + (cascade == null ? "" : " cascade_bytes_per_tick=" + cascadeBytesPerTick)
                 + " full_run_mb=" + (a4 - a0) / (1024 * 1024)
                 + " gc_collections=" + gcCount
                 // Scaled runs declare themselves; the canonical line keeps its
@@ -224,7 +230,9 @@ public final class AllocMeter {
                 + (settled(steady, steadyMin) ? ""
                         : " steady_settled=no steady_over_floor_pct="
                                 + overFloorPct(steady, steadyMin)));
-        System.out.println("ALLOC_NOTE window_steady=500-1000 window_cascade=3500-4000 ticks_total=6000"
+        System.out.println("ALLOC_NOTE window_steady=500-1000 window_cascade="
+                + (cascade == null ? "none" : cascade.firstTick() + "-" + cascade.overflowTick())
+                + " basis=state ticks_total=6000"
                 + " steady_stat=median_of_fresh_sims gc_window=arc");
 
         // A scaled world has no allocation budget in any record: the #136
@@ -252,6 +260,35 @@ public final class AllocMeter {
         // about the noise on the neighbouring line and was never about the exit.
         Probes.leave(over.isEmpty() ? "VERDICT ALLOC_IN_BUDGET"
                 : "VERDICT ALLOC_OVER_BUDGET over=" + over, over.isEmpty());
+    }
+
+    private record CascadeWindow(long firstTick, long overflowTick) {}
+
+    private static CascadeWindow observeCascade(long seed) throws ReflectiveOperationException {
+        Simulation discovery = new Simulation(seed, null, null);
+        var world = Probes.world(discovery);
+        int version = world.version();
+        long firstTick = 0;
+        advanceTo(discovery, 500); // Autonomous Smith collection cannot begin before this warmup.
+        while (discovery.tick() < 6_000) {
+            discovery.tickOnce();
+            long tick = discovery.tick();
+            // The first negotiation or emergency reload is the Director's actual overflow.
+            if (world.state() == SystemState.NEGOTIATION || world.version() != version) {
+                return new CascadeWindow(firstTick == 0 ? tick : firstTick, tick);
+            }
+            int alive = firstTick == 0 ? world.countAlive() : 0;
+            if (alive > 0 && (double) world.countInfected() / alive >= Config.OVERFLOW_FRACTION / 2) {
+                firstTick = tick;
+            }
+        }
+        return null;
+    }
+
+    private static void advanceTo(Simulation sim, long targetTick) {
+        while (sim.tick() < targetTick) {
+            sim.tickOnce();
+        }
     }
 
     /** Collections across every collector, floored: a bean may report -1 for "unknown". */
