@@ -136,6 +136,10 @@ jobs:
       - name: compile src
         run: javac -encoding UTF-8 --release 17 -d out $(find src -name '*.java')
 
+      # Live event ticks and reload seals give the fold an independent reference (#924).
+      - name: Chronos command ticks (record, audit and replay)
+        run: bash ci/command-ticks.sh out
+
       # WHY: lock 2 — digest double-run at the standard budget; exit code is the verdict.
       - name: selftest (2,000 ticks)
         run: java -cp out matrix.Main --selftest
