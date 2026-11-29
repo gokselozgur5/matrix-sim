@@ -42,7 +42,7 @@ public final class MindStateCodecs {
                         + " future_fail=" + futureFail + " source_fail=" + sourceFail
                         + " source_red=" + sourceRed,
                 cases > 0 && roundtripFail + refusalFail + futureFail + sourceFail == 0
-                        && sourceRed == 14);
+                        && sourceRed == 15);
     }
 
     private static void roundTrips() {
@@ -187,6 +187,8 @@ public final class MindStateCodecs {
     }
 
     private static void sourceMutants(Path root) throws Exception {
+        targetSourceRed(root, "goal-query-ambient", "matrix/realworld/GoalReachability.java",
+                "var needs = new TreeSet<NeedKey>();", "System.getenv(\"HIDDEN\"); var needs = new TreeSet<NeedKey>();");
         targetSourceRed(root, "revision-helper-ambient", "matrix/realworld/EpistemicRevision.java",
                 "MemoryTrace cited = null;", "System.getProperty(\"hidden.truth\"); MemoryTrace cited = null;");
         targetSourceRed(root, "compaction-helper-clock", "matrix/realworld/EpistemicJournal.java",
@@ -718,10 +720,15 @@ public final class MindStateCodecs {
         Set<javax.lang.model.element.ExecutableElement> virtualTargets =
                 new java.util.LinkedHashSet<>();
         if (withReduction) {
+            todo.add("matrix.realworld.MindState#goalOptions()");
             todo.add("matrix.realworld.MindReducer#reduce(matrix.realworld.MindState,matrix.causal.PerceptInputs.MindInput)");
             allowedCalls = new java.util.HashSet<>(allowedCalls);
             allowedCalls.addAll(Set.of(
-                    "matrix.realworld.MindState#motivation()", "matrix.causal.CausalRecord.PerceptReceipt#context()", 
+                    "java.util.List#of(java.lang.Object,java.lang.Object,java.lang.Object,java.lang.Object)",
+                    "matrix.causal.CausalRecord.Symbol#equals(java.lang.Object)",
+                    "matrix.causal.PresentedContext.Presence#kind()",
+                    "matrix.realworld.GoalOptions.Presence#place()", "matrix.realworld.GoalOptions.Presence#slot()",
+                    "matrix.realworld.MindState#motivation()", "matrix.causal.CausalRecord.PerceptReceipt#context()",
                     "java.lang.Math#addExact(long,long)",
                     "java.util.List#get(int)",
                     "matrix.causal.CausalRecord.PerceptReceipt#channel()",
@@ -740,6 +747,8 @@ public final class MindStateCodecs {
 
             allowedFields = new java.util.HashSet<>(allowedFields);
             allowedFields.addAll(Set.of(
+                    "matrix.realworld.GoalReachability.Candidate#basis", "matrix.realworld.GoalReachability.Candidate#key",
+                    "matrix.realworld.GoalReachability.Candidate#presence", "matrix.realworld.GoalReachability.Candidate#value",
                     "matrix.causal.CausalRecord.PerceptReceipt#id",
                     "matrix.causal.CausalRecord.PerceptReceipt#subject"));
         }
