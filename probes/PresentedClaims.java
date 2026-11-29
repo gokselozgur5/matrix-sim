@@ -30,8 +30,7 @@ public final class PresentedClaims {
         values();
         propagation();
         orderingAndBytes();
-        hiddenTwins();
-        speechOrder();
+        visibleRevisionContract();
         sourceMutants(root);
         Probes.leave("VERDICT PRESENTED_CLAIMS_HELD cases=" + cases
                         + " cases_none=" + (cases == 0 ? 1 : 0)
@@ -138,6 +137,13 @@ public final class PresentedClaims {
                 MindState.initial(a.subject()), baseInput).canonicalBytes(), "door.state"));
         check("position-in-mind-bytes", contains(MindReducer.reduce(
                 MindState.initial(a.subject()), baseInput).canonicalBytes(), "open"));
+    }
+
+    static boolean visibleRevisionContract() {
+        int before = failures;
+        hiddenTwins();
+        speechOrder();
+        return failures == before;
     }
 
     private static void speechOrder() {
