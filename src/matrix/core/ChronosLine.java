@@ -86,6 +86,7 @@ public final class ChronosLine {
         }
         List<String> seen = new ArrayList<>();
         int depth = 0;
+        int addressingValue = -1;
         for (int i = 0; i < line.length(); i++) {
             char c = line.charAt(i);
             if (c == '{' || c == '[') {
@@ -98,7 +99,7 @@ public final class ChronosLine {
                     end += line.charAt(end) == '\\' ? 2 : 1;
                 }
                 if (end >= line.length()) {
-                    return null;
+                    break;
                 }
                 int after = end + 1;
                 while (after < line.length() && Character.isWhitespace(line.charAt(after))) {
@@ -117,8 +118,23 @@ public final class ChronosLine {
                     if (!grammar.contains(key)) {
                         return "unknown field '" + key + "' on kind '" + kind + "'";
                     }
+                    if (key.equals("commandAddressing")) {
+                        addressingValue = after + 1;
+                    }
                 }
                 i = end;
+            }
+        }
+        if (kind.equals("genesis") && has(line, "commandAddressing")) {
+            // This field changes how inputs execute. Only its own top-level string selects the mode.
+            String token = "\"" + COMMAND_ADDRESSING + "\"";
+            if (addressingValue < 0 || depth != 0 || !line.stripTrailing().endsWith("}")
+                    || !line.startsWith(token, addressingValue)) {
+                return "unknown commandAddressing";
+            }
+            String rest = line.substring(addressingValue + token.length()).strip();
+            if (!rest.startsWith(",") && !rest.equals("}")) {
+                return "unknown commandAddressing";
             }
         }
         return null;
