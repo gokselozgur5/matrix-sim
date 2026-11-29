@@ -11,7 +11,53 @@ import matrix.causal.CausalRecord.RelationMode;
 import matrix.realworld.MindState.MemoryTrace;
 
 /** The bounded account of binary tensions and the revisions that closed them. */
-public final class EpistemicJournal {
+public record EpistemicJournal(Checkpoint checkpoint, List<Event> events) {
+    public EpistemicJournal {
+        Objects.requireNonNull(checkpoint, "epistemic checkpoint");
+        events = List.copyOf(events);
+        if (events.size() > MAX_EVENTS || checkpoint.lastFolded().isPresent() && events.size() != MAX_EVENTS) {
+            throw new IllegalArgumentException("invalid retained event count");
+        }
+        replay(checkpoint, events);
+    }
+
+    public static EpistemicJournal empty() {
+        return new EpistemicJournal(new Checkpoint(Optional.empty(), EMPTY_PREFIX, List.of()), List.of());
+    }
+
+    public List<Episode> active() {
+        return List.copyOf(replay(checkpoint, events).values());
+    }
+
+    private static TreeMap<Relation, Episode> replay(Checkpoint checkpoint, List<Event> events) {
+        TreeMap<Relation, Episode> active = new TreeMap<>();
+        for (Episode episode : checkpoint.active()) active.put(episode.relation(), episode);
+        EventId previous = checkpoint.lastFolded().orElse(null);
+        Event last = null;
+        for (Event event : events) {
+            EventId id = event.id();
+            if (previous != null && previous.compareTo(id) >= 0
+                    || id.sequence() != (previous != null && previous.revision() == id.revision()
+                    ? Math.addExact(previous.sequence(), 1) : 0)) {
+                throw new IllegalArgumentException("out-of-order or missing epistemic event");
+            }
+            if (last != null) {
+                var before = last.revision().orElse(last.episode().current()).id();
+                var now = event.revision().orElse(event.episode().current()).id();
+                int byReceipt = before.compareTo(now);
+                if (byReceipt > 0 || byReceipt == 0 && (last.revision().isEmpty() && event.revision().isPresent()
+                        || last.revision().isPresent() == event.revision().isPresent()
+                        && last.episode().relation().compareTo(event.episode().relation()) >= 0)) {
+                    throw new IllegalArgumentException("noncanonical receipt event order");
+                }
+            }
+            apply(active, event);
+            previous = id;
+            last = event;
+        }
+        return active;
+    }
+
     public static final int MAX_ACTIVE = 32;
     public static final int MAX_EVENTS = 128;
 
@@ -143,5 +189,4 @@ public final class EpistemicJournal {
         }
     }
 
-    private EpistemicJournal() {}
 }
