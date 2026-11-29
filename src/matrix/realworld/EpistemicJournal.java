@@ -24,7 +24,7 @@ public record EpistemicJournal(Checkpoint checkpoint, List<Event> events) {
         if (events.size() > MAX_EVENTS || checkpoint.lastFolded().isPresent() && events.size() != MAX_EVENTS) {
             throw new IllegalArgumentException("invalid retained event count");
         }
-        replay(checkpoint, events);
+        replay(checkpoint, events, true);
     }
 
     public static EpistemicJournal empty() {
@@ -38,7 +38,7 @@ public record EpistemicJournal(Checkpoint checkpoint, List<Event> events) {
         for (Event event : appended) {
             if (retained.size() == MAX_EVENTS) {
                 Event oldest = retained.removeFirst();
-                TreeMap<Relation, Episode> prefix = replay(folded, List.of(oldest));
+                TreeMap<Relation, Episode> prefix = replay(folded, List.of(oldest), false);
                 folded = new Checkpoint(Optional.of(oldest.id()), commitPrefix(folded.commitment(), oldest),
                         List.copyOf(prefix.values()));
             }
@@ -61,10 +61,11 @@ public record EpistemicJournal(Checkpoint checkpoint, List<Event> events) {
     }
 
     public List<Episode> active() {
-        return List.copyOf(replay(checkpoint, events).values());
+        return List.copyOf(replay(checkpoint, events, true).values());
     }
 
-    private static TreeMap<Relation, Episode> replay(Checkpoint checkpoint, List<Event> events) {
+    private static TreeMap<Relation, Episode> replay(Checkpoint checkpoint, List<Event> events, boolean completeTail) {
+        java.util.TreeSet<PerceptRef> retired = new java.util.TreeSet<>();
         TreeMap<Relation, Episode> active = new TreeMap<>();
         for (Episode episode : checkpoint.active()) active.put(episode.relation(), episode);
         EventId previous = checkpoint.lastFolded().orElse(null);
@@ -86,11 +87,27 @@ public record EpistemicJournal(Checkpoint checkpoint, List<Event> events) {
                     throw new IllegalArgumentException("noncanonical receipt event order");
                 }
             }
+            if (last != null && last.revision().isPresent() && !last.revision().equals(event.revision())) {
+                requireAllClosed(active, last);
+            }
+            if (event.revision().isPresent()) {
+                retired.add(event.revision().get().interpretation().presentedClaim().speech().target().orElseThrow());
+            } else if (retired.contains(event.episode().earlier().basis()) || retired.contains(event.episode().current().basis())) {
+                throw new IllegalArgumentException("OPEN cites a retired premise");
+            }
             apply(active, event);
             previous = id;
             last = event;
         }
+        if (completeTail && last != null && last.revision().isPresent()) requireAllClosed(active, last);
         return active;
+    }
+
+    private static void requireAllClosed(TreeMap<Relation, Episode> active, Event close) {
+        PerceptRef target = close.revision().orElseThrow().interpretation().presentedClaim().speech().target().orElseThrow();
+        for (Episode episode : active.values()) {
+            if (episode.anchor(target) != null) throw new IllegalArgumentException("revision omitted a sibling CLOSE");
+        }
     }
 
     public static final int MAX_ACTIVE = 32;
