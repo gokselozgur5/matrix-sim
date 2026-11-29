@@ -29,6 +29,43 @@ public final class IntentCustody {
         }
     }
 
+    private static final String JDK_CAPABILITIES = """
+            Array#length
+            java.lang.Byte#toUnsignedInt(byte)
+            java.lang.IllegalArgumentException#IllegalArgumentException(java.lang.String) | IllegalArgumentException(java.lang.String,java.lang.Throwable)
+            java.lang.IllegalStateException#IllegalStateException(java.lang.String,java.lang.Throwable)
+            java.lang.Long#MAX_VALUE
+            java.lang.Object#Object() | equals(java.lang.Object)
+            java.lang.Record#Record()
+            java.lang.String#String(byte[],java.nio.charset.Charset) | getBytes(java.nio.charset.Charset) | matches(java.lang.String)
+            java.nio.Buffer#hasRemaining() | position() | remaining()
+            java.nio.ByteBuffer#allocate(int) | array() | get() | get(byte[]) | getInt() | getLong() | put(byte) | put(byte[]) | putInt(int) | putLong(long) | wrap(byte[])
+            java.nio.charset.StandardCharsets#US_ASCII
+            java.security.MessageDigest#digest(byte[]) | getInstance(java.lang.String) | update(byte[])
+            java.util.ArrayList#ArrayList(int) | add(E)
+            java.util.Arrays#copyOf(byte[],int) | equals(byte[],byte[])
+            java.util.Collection#stream()
+            java.util.HashSet#HashSet() | HashSet(java.util.Collection<? extends E>) | add(E) | size()
+            java.util.HexFormat#formatHex(byte[]) | of() | parseHex(java.lang.CharSequence)
+            java.util.List#<E>copyOf(java.util.Collection<? extends E>) | <E>of() | <E>of(E,E) | <E>of(E,E,E,E) | contains(java.lang.Object) | get(int) | indexOf(java.lang.Object) | isEmpty() | size()
+            java.util.Objects#<T>requireNonNull(T)
+            java.util.Optional#<T>empty() | <T>of(T) | <U>map(java.util.function.Function<? super T,? extends U>) | <X>orElseThrow(java.util.function.Supplier<? extends X>) | orElseThrow() | stream()
+            java.util.Set#addAll(java.util.Collection<? extends E>)
+            java.util.TreeMap#TreeMap() | get(java.lang.Object) | put(K,V) | putIfAbsent(K,V) | values()
+            java.util.TreeSet#TreeSet(java.util.Collection<? extends E>) | add(E) | addAll(java.util.Collection<? extends E>)
+            java.util.stream.Stream#<R>flatMap(java.util.function.Function<? super T,? extends java.util.stream.Stream<? extends R>>) | <R>map(java.util.function.Function<? super T,? extends R>) | anyMatch(java.util.function.Predicate<? super T>) | filter(java.util.function.Predicate<? super T>) | toList()
+            """;
+
+    private static Set<String> roster(String groups) {
+        var allowed = new HashSet<String>();
+        for (String row : groups.lines().toList()) {
+            int separator = row.indexOf('#') + 1;
+            String owner = row.substring(0, separator);
+            for (String member : row.substring(separator).split(" \\| ")) allowed.add(owner + member);
+        }
+        return allowed;
+    }
+
     private static final List<String> POLICY = List.of("causal/IntentPurpose", "causal/IntentPacket",
             "causal/IntentPacketCodec", "realworld/Departure", "realworld/DepartureEvidence", "realworld/DeparturePacket",
             "realworld/IssuedIntent", "realworld/IntentPhase");
@@ -131,6 +168,9 @@ public final class IntentCustody {
         privateDoors();
         var permitted = Set.of("issuer:step(matrix.realworld.MindState,matrix.causal.PerceptInputs.MindInput)");
         var baseline = sourceFacts(null, null);
+        var jdk = baseline.stream().filter(f -> f.startsWith("java.") || f.startsWith("Array#"))
+                .collect(java.util.stream.Collectors.toSet());
+        check(jdk.equals(roster(JDK_CAPABILITIES)), "exact JDK departure capabilities");
         check(baseline.containsAll(permitted) && baseline.stream().noneMatch(f -> f.startsWith("ambient-static:")),
                 "attributed production decision and absence of static state");
         check(!sourceFacts("public IntentPacket packet()", "static IssuedIntent bypass(IntentPacket p) { return new IssuedIntent(p); } public IntentPacket packet()")
