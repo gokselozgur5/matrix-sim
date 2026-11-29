@@ -94,9 +94,39 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
             if (status == EpistemicStatus.PREMISE_WITHDRAWN || status == EpistemicStatus.MEMORY_RECONSOLIDATED) {
                 return Optional.empty();
             }
+            return originalAssertion();
+        }
+
+        Optional<PresentedClaim> originalAssertion() {
             PresentedClaim received = interpretation.presentedClaim();
             return received.speech().act() == Act.ASSERT && received.relatable()
                     ? Optional.of(received) : replacementAssertion;
+        }
+
+        void checkCopy(MemoryTrace carried, boolean rawCause) {
+            if (!id.equals(carried.id()) || !basis.equals(carried.basis())
+                    || !withStatus(carried.interpretation().status()).interpretation().equals(carried.interpretation())
+                    || !rawCause && !replacementAssertion.equals(carried.replacementAssertion())) {
+                throw new IllegalArgumentException("conflicting copies of one visible occurrence");
+            }
+        }
+
+        void checkRetirement(MemoryTrace cause, MemoryTrace retainedCause) {
+            var speech = cause.interpretation().presentedClaim().speech();
+            EpistemicStatus required = speech.act() == Act.WITHDRAW
+                    ? EpistemicStatus.PREMISE_WITHDRAWN : EpistemicStatus.MEMORY_RECONSOLIDATED;
+            if (interpretation.status() != required) throw new IllegalArgumentException("retained premise lacks its retirement");
+            checkReplacement(this, retainedCause);
+        }
+
+        static void checkReplacement(MemoryTrace target, MemoryTrace cause) {
+            if (cause == null || cause.interpretation().presentedClaim().speech().act() != Act.RECALL_CORRECTION) return;
+            var anchor = target.originalAssertion();
+            var replacement = cause.replacementAssertion();
+            if (anchor.isEmpty() || replacement.isEmpty() || !anchor.get().claim().equals(replacement.get().claim())
+                    || anchor.get().relation() != replacement.get().relation()) {
+                throw new IllegalArgumentException("replacement disagrees with its cited assertion");
+            }
         }
 
         MemoryTrace withStatus(EpistemicStatus status) {
@@ -150,6 +180,29 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
             }
             previous = trace.id();
             previousBasis = trace.basis().id();
+        }
+        if (!journal.events().isEmpty()) {
+            java.util.TreeMap<PerceptRef, MemoryTrace> retained = new java.util.TreeMap<>();
+            for (MemoryTrace trace : history) retained.put(trace.basis(), trace);
+            for (var episode : journal.checkpoint().active()) checkBases(retained, episode);
+            for (var event : journal.events()) {
+                checkBases(retained, event.episode());
+                if (event.revision().isEmpty()) continue;
+                var cause = event.revision().get();
+                var witness = retained.get(cause.basis());
+                if (witness != null) witness.checkCopy(cause, true);
+                var target = cause.interpretation().presentedClaim().speech().target().orElseThrow();
+                var premise = retained.get(target);
+                if (premise != null) premise.checkRetirement(cause, witness);
+                else MemoryTrace.checkReplacement(event.episode().anchor(target), witness);
+            }
+        }
+    }
+
+    private static void checkBases(java.util.TreeMap<PerceptRef, MemoryTrace> retained, EpistemicJournal.Episode episode) {
+        for (MemoryTrace carried : List.of(episode.earlier(), episode.current())) {
+            MemoryTrace visible = retained.get(carried.basis());
+            if (visible != null) visible.checkCopy(carried, false);
         }
     }
 
