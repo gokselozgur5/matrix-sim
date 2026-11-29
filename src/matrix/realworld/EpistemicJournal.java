@@ -4,6 +4,12 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.List;
 import java.util.TreeMap;
+import java.util.ArrayDeque;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.HexFormat;
 import matrix.causal.CausalRecord.PerceptRef;
 import matrix.causal.CausalRecord.ClaimKey;
 import matrix.causal.CausalRecord.ClaimPosition;
@@ -23,6 +29,35 @@ public record EpistemicJournal(Checkpoint checkpoint, List<Event> events) {
 
     public static EpistemicJournal empty() {
         return new EpistemicJournal(new Checkpoint(Optional.empty(), EMPTY_PREFIX, List.of()), List.of());
+    }
+
+    EpistemicJournal append(List<Event> appended) {
+        if (appended.isEmpty()) return this;
+        ArrayDeque<Event> retained = new ArrayDeque<>(events);
+        Checkpoint folded = checkpoint;
+        for (Event event : appended) {
+            if (retained.size() == MAX_EVENTS) {
+                Event oldest = retained.removeFirst();
+                TreeMap<Relation, Episode> prefix = replay(folded, List.of(oldest));
+                folded = new Checkpoint(Optional.of(oldest.id()), commitPrefix(folded.commitment(), oldest),
+                        List.copyOf(prefix.values()));
+            }
+            retained.addLast(event);
+        }
+        return new EpistemicJournal(folded, List.copyOf(retained));
+    }
+
+    private static String commitPrefix(String commitment, Event event) {
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            digest.update("matrix-sim/epistemic-prefix/1/fold".getBytes(StandardCharsets.US_ASCII));
+            digest.update(HexFormat.of().parseHex(commitment));
+            ByteArrayOutputStream frame = new ByteArrayOutputStream();
+            EpistemicCodec.writeEvent(frame, event);
+            return HexFormat.of().formatHex(digest.digest(frame.toByteArray()));
+        } catch (NoSuchAlgorithmException missing) {
+            throw new IllegalStateException("SHA-256 unavailable", missing);
+        }
     }
 
     public List<Episode> active() {
