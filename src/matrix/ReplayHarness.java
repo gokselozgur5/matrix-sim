@@ -64,7 +64,7 @@ import java.util.List;
 public final class ReplayHarness {
 
     /** A recorded operator command, to be re-applied when the replay reaches its tick. */
-    private record Command(long tick, String cmd, int line) {}
+    private record Command(long tick, long dispatchTick, String cmd, int line) {}
 
     /** An epoch-boundary marker (#128): the closing epoch's certificate, to be re-taken and compared. */
     private record Marker(long tick, int epoch, String sha, long bytes, int line) {}
@@ -325,7 +325,7 @@ public final class ReplayHarness {
         int sealsVerified = 0;
         long done = 0;
         while (done < ticks) {
-            while (next < rec.commands().size() && rec.commands().get(next).tick() == done) {
+            while (next < rec.commands().size() && rec.commands().get(next).dispatchTick() == done) {
                 Command c = rec.commands().get(next);
                 if (c.cmd().split("\\s+")[0].equals("reload")
                         && nextMarker < rec.markers().size()
@@ -346,8 +346,8 @@ public final class ReplayHarness {
                 next++;
                 applied++;
             }
-            long until = next < rec.commands().size() && rec.commands().get(next).tick() < ticks
-                    ? rec.commands().get(next).tick()
+            long until = next < rec.commands().size() && rec.commands().get(next).dispatchTick() < ticks
+                    ? rec.commands().get(next).dispatchTick()
                     : ticks;
             sim.run(until - done);
             done = until;
@@ -503,6 +503,7 @@ public final class ReplayHarness {
         Long seed = null;
         int version = 0;
         String config = null;
+        boolean effectTicks = false;
         List<Command> commands = new ArrayList<>();
         List<Marker> markers = new ArrayList<>();
         List<Boundary> boundaries = new ArrayList<>();
@@ -538,15 +539,28 @@ public final class ReplayHarness {
                     if (config == null) {
                         refuse("genesis without a config fingerprint at line " + (n + 1));
                     }
+                    if (ChronosLine.has(line, "commandAddressing")) {
+                        if (!ChronosLine.COMMAND_ADDRESSING.equals(ChronosLine.string(line, "commandAddressing"))) {
+                            refuse("unknown commandAddressing at line " + (n + 1));
+                        }
+                        effectTicks = true;
+                    }
                 }
                 case "command" -> {
-                    long tick = tickField(line, n + 1, lastTick);
-                    lastTick = tick;
                     String cmd = ChronosLine.string(line, "cmd");
                     if (cmd == null) {
                         refuse("command without a cmd at line " + (n + 1));
                     }
-                    commands.add(new Command(tick, cmd, n + 1));
+                    int delay = ChronosLine.commandDelay(cmd);
+                    if (delay != 0 && !effectTicks) {
+                        refuse("legacy sink addressing at line " + (n + 1) + " requires migration");
+                    }
+                    long tick = longField(line, "tick", n + 1);
+                    if (delay != 0 && tick < 1) {
+                        refuse("sink target precedes tick 1 at line " + (n + 1));
+                    }
+                    lastTick = chronologicalTick(tick - delay, n + 1, lastTick);
+                    commands.add(new Command(tick, lastTick, cmd, n + 1));
                 }
                 case "snapshot" -> {
                     long tick = tickField(line, n + 1, lastTick);
@@ -646,7 +660,10 @@ public final class ReplayHarness {
     }
 
     private static long tickField(String line, int lineNo, long lastTick) {
-        long tick = longField(line, "tick", lineNo);
+        return chronologicalTick(longField(line, "tick", lineNo), lineNo, lastTick);
+    }
+
+    private static long chronologicalTick(long tick, int lineNo, long lastTick) {
         if (tick < lastTick) {
             refuse("tick stamps run backward at line " + lineNo + " (" + tick + " after " + lastTick
                     + ") — not a chronological record");

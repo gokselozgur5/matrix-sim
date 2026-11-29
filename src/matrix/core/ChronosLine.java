@@ -25,6 +25,12 @@ import java.util.List;
  * recorder would not have spaced.
  */
 public final class ChronosLine {
+    public static final String COMMAND_ADDRESSING = "effect-tick-v1";
+
+    /** Only the sink latch waits for the next tick's Zion slot. */
+    public static int commandDelay(String cmd) {
+        return cmd.split("\\s+", 2)[0].equals("sink") ? 1 : 0;
+    }
 
     /**
      * The recorder's field list for one kind, in the order {@link ChronosLog}
@@ -35,7 +41,7 @@ public final class ChronosLine {
      */
     private static List<String> grammarOf(String kind) {
         return switch (kind) {
-            case "genesis" -> List.of("chronos", "seed", "version", "config");
+            case "genesis" -> List.of("chronos", "seed", "version", "config", "commandAddressing");
             case "command" -> List.of("chronos", "tick", "cmd");
             case "snapshot" -> List.of("chronos", "tick", "epoch", "sha", "bytes");
             case "boundary" -> List.of("chronos", "tick", "kind");
