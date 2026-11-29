@@ -28,19 +28,22 @@ public final class MindReducer {
 
         long revision = Math.addExact(prior.revision(), 1);
         EpistemicRevision working = new EpistemicRevision(prior);
+        MotivationTransition motivation = new MotivationTransition(prior.motivation());
         for (int sequence = 0; sequence < input.receipts().size(); sequence++) {
             PerceptReceipt receipt = input.receipts().get(sequence);
-            working.receive(new MindState.MemoryTrace(
+            var occurrence = new MindState.MemoryTrace(
                     new MemoryRef(prior.subject(), revision, sequence),
                     receipt.ref(),
                     new MindState.InterpretationV1(
                             receipt.channel(), receipt.content(), receipt.perceivedSource(),
                             receipt.uncertaintyBasisPoints(), receipt.fidelity(),
                             MindState.EpistemicStatus.UNRESOLVED,
-                            receipt.presentedClaim(), receipt.context())));
+                            receipt.presentedClaim(), receipt.context()));
+            motivation.receive(working.history, occurrence);
+            working.receive(occurrence);
         }
         return new MindState(prior.subject(), revision, working.history,
-                working.overflow, prior.journal().append(working.events));
+                working.overflow, prior.journal().append(working.events), motivation.finish());
     }
 
     private MindReducer() {}

@@ -32,7 +32,11 @@ import matrix.causal.CausalRecord.Speech;
 
 /** The bounded, immutable lived history owned by one persistent Human. */
 public record MindState(Subject subject, long revision, List<MemoryTrace> history,
-                        Overflow overflow, EpistemicJournal journal) {
+                        Overflow overflow, EpistemicJournal journal, Motivation motivation) {
+    public MindState(Subject subject, long revision, List<MemoryTrace> history,
+                     Overflow overflow, EpistemicJournal journal) {
+        this(subject, revision, history, overflow, journal, Motivation.empty());
+    }
     public enum Overflow { NONE, CAPACITY_BLOCKED }
     private static final int EPISTEMIC_POLICY = 1;
 
@@ -196,7 +200,8 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
             previous = trace.id();
             previousBasis = trace.basis().id();
         }
-        EpistemicRevision.checkGenesis(revision, history, overflow, journal);
+        Objects.requireNonNull(motivation, "resident motivation");
+        EpistemicRevision.checkGenesis(revision, history, overflow, journal, motivation);
         var retained = validateRetainedActions(history);
         if (!journal.events().isEmpty()) {
             TreeMap<PerceptRef, MemoryTrace> copies = new TreeMap<>(retained);
@@ -303,8 +308,9 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
         if (in.readInt("epistemic policy") != EPISTEMIC_POLICY) throw new IllegalArgumentException("unknown epistemic policy");
         Overflow overflow = in.readEnum(Overflow.class, "overflow");
         EpistemicJournal journal = EpistemicCodec.readJournal(in);
+        Motivation motivation = MotivationCodec.read(in);
         in.requireEnd();
-        return new MindState(subject, revision, history, overflow, journal);
+        return new MindState(subject, revision, history, overflow, journal, motivation);
     }
 
     /** Exact schema-versioned bytes; each call returns a fresh array. */
@@ -320,6 +326,7 @@ public record MindState(Subject subject, long revision, List<MemoryTrace> histor
         writeInt(out, EPISTEMIC_POLICY);
         writeWord(out, overflow.name());
         EpistemicCodec.writeJournal(out, journal);
+        MotivationCodec.write(out, motivation);
         return out.toByteArray();
     }
 
