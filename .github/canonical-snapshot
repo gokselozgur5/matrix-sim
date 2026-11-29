@@ -25,4 +25,4 @@
 # stale number on the front page — which is what it was, twice, while every lock stayed
 # green (#865, #961). The move history is `git log -p -- .github/canonical-snapshot`.
 
-504ca54f0088bc3ddb99f9ac013cfbd7ceb64a5a1c9d32fd9d4e141160f9b950 60859  seed 42 (the default), 600 ticks, walk retaken at tick 500 — moved by #1765 with the canonical digest because each persistent Human's MindState frame now declares schema V3 and can retain the visible claim class, claim key, and presented position without a truth verdict. The world events and byte count are unchanged. Was e7cace58b950611b19b5a601b3cb097f17183a07850b05f503292f60586374b4 / 60859 bytes; crown #1766
+68c07f3c199b2782a832049622bd3f8edb2f14a4d573594683e17ecbd6ca45e6 115739  Seed 42, tick 500. Each of the 980 resident minds adds its 56-byte empty epistemic frame under D-067 (#1697).
