@@ -467,7 +467,7 @@ public final class EpistemicRevisions {
         }
         contract();
         if (args.length == 0) mutations();
-        Probes.leave("VERDICT EPISTEMIC_REVISIONS_HELD cases=" + cases + " mutants=" + killed,
+        Probes.leave("VERDICT EPISTEMIC_REVISIONS_HELD cases=" + cases + " cases_none=" + (cases == 0 ? 1 : 0) + " mutants=" + killed,
                 cases > 0 && (args.length == 1 || killed == 19));
     }
 }

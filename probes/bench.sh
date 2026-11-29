@@ -365,7 +365,7 @@ table() {
   # D-066's first real mind transition (#1695). It copies the complete visible
   # presentation into cited UNRESOLVED history without inventing truth or psychology.
   judge MindReducers 'VERDICT MIND_REDUCER_HELD cases=32 cases_none=0 transition_fail=0 boundary_fail=0 bounded_fail=0 deterministic_fail=0 roster_fail=0'
-  judge EpistemicRevisions 'VERDICT EPISTEMIC_REVISIONS_HELD cases=63 mutants=19'
+  judge EpistemicRevisions 'VERDICT EPISTEMIC_REVISIONS_HELD cases=63 cases_none=0 mutants=19'
   # The contract on the rows above, read off this table. `by_hand=` is the honest half of
   # the count: those probes exit with their own code, which is not a lie, only a second
   # place the contract lives (#1214).
