@@ -261,6 +261,47 @@ public final class MotivatedGoals {
         refused(() -> MindState.fromCanonicalBytes(forged), "hostile motivation disposition length");
     }
 
+    private static void distinguish(PresentedContext left, PresentedContext right) {
+        Seen seed = seen(SELF, left instanceof PresentedContext.Presence ? left : PresentedContext.NONE);
+        Seen a = new Seen(SELF, Channel.INTERNAL, seed.claim, left);
+        Seen b = new Seen(SELF, Channel.INTERNAL, seed.claim, right);
+        var x = project(1, 0, a, SELF, false).orElseThrow();
+        var y = project(1, 1, b, SELF, false).orElseThrow();
+        var original = matrix.causal.PerceptInputs.allocate(1, SUBJECT, List.of(x, y)).input();
+        var reversed = matrix.causal.PerceptInputs.allocate(1, SUBJECT, List.of(y, x)).input();
+        var first = step(birth(), a);
+        var second = step(birth(), b);
+        check(left.compareTo(right) != 0 && original.equals(reversed)
+                && !matrix.causal.PerceptInputs.allocate(1, SUBJECT, List.of(x)).input().canonical()
+                .equals(matrix.causal.PerceptInputs.allocate(1, SUBJECT, List.of(y)).input().canonical())
+                && !Arrays.equals(first.canonicalBytes(), second.canonicalBytes())
+                && first.equals(MindState.fromCanonicalBytes(first.canonicalBytes()))
+                && second.equals(MindState.fromCanonicalBytes(second.canonicalBytes())), "visible field " + left.kind());
+    }
+
+    private static void visibleFields() {
+        Subject other = new Subject("another");
+        Principal employer = new Principal(PrincipalKind.INSTITUTION, "another-work");
+        Principal person = new Principal(PrincipalKind.HUMAN, other.key());
+        var notice = new Notice(SUBJECT, WORK, OFFICE, 6);
+        distinguish(PresentedContext.NONE, notice);
+        distinguish(notice, new Notice(other, WORK, OFFICE, 6));
+        distinguish(notice, new Notice(SUBJECT, employer, OFFICE, 6));
+        distinguish(notice, new Notice(SUBJECT, WORK, HOME, 6));
+        distinguish(notice, new Notice(SUBJECT, WORK, OFFICE, 7));
+        distinguish(new Ack(ref(0)), new Ack(new PerceptRef(other, new Percept(0, 0))));
+        distinguish(new Ack(ref(0)), new Ack(ref(1)));
+        distinguish(new Ack(ref(0)), new Ack(new PerceptRef(SUBJECT, new Percept(0, 1))));
+        distinguish(new Help(SELF, FRIEND), new Help(person, FRIEND));
+        distinguish(new Help(SELF, FRIEND), new Help(SELF, person));
+        var base = new Presence(PresentedContext.Kind.REQUEST_PRESENCE, SUBJECT, HOME, 6);
+        distinguish(base, new Presence(PresentedContext.Kind.MANAGE_UNAIDED, SUBJECT, HOME, 6));
+        distinguish(base, new Presence(base.kind(), other, HOME, 6));
+        distinguish(base, new Presence(base.kind(), SUBJECT, OFFICE, 6));
+        distinguish(base, new Presence(base.kind(), SUBJECT, HOME, 7));
+        distinguish(new Clock(4), new Clock(5));
+    }
+
     public static void main(String[] args) {
         matrix.Streams.utf8();
         if (args.length != 0) {
@@ -273,6 +314,7 @@ public final class MotivatedGoals {
         carriedChronology();
         situatedBoundaries();
         boundariesAndCopies();
+        visibleFields();
         Probes.leave("VERDICT MOTIVATED_GOALS_HELD cases=" + cases + " cases_none=" + (cases == 0 ? 1 : 0), cases > 0);
     }
 
