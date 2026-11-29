@@ -177,6 +177,37 @@ public final class WitnessedIntents {
         refused(() -> IntentPhase.batch(3, List.of(transition)), "mismatched phase tick");
     }
 
+    private static PerceptInputs.MindInput one(Subject resident, long tick, Principal source, PresentedContext context) {
+        var receipt = new PerceptReceipt(new CausalId.Percept(tick, 0), resident, Channel.INTERNAL, new Payload("seen"),
+                PresentedClaim.structured("report", "seen"), source, 0, Fidelity.FULL, context);
+        return new PerceptInputs.MindInput(tick, resident, List.of(receipt));
+    }
+
+    private static IntentPhase.Transition resident(String name) {
+        var subject = new Subject(name);
+        var self = new Principal(PrincipalKind.HUMAN, name);
+        var notice = one(subject, 1, MotivatedGoals.WORK, new Notice(subject, MotivatedGoals.WORK, MotivatedGoals.OFFICE, 6));
+        var mind = MindReducer.reduce(MindState.initial(subject), notice);
+        var ack = one(subject, 2, self, new Ack(notice.receipts().get(0).ref()));
+        return new IntentPhase.Transition(MindReducer.reduce(mind, ack), one(subject, 3, self, new Clock(6)));
+    }
+
+    private static void scopedOrder() {
+        var a = resident("a");
+        var b = resident("b");
+        var phase = IntentPhase.batch(3, List.of(b, a, b));
+        var first = phase.proposals().get(0);
+        var second = phase.proposals().get(1);
+        var reverse = IntentPhase.batch(3, List.of(a, b));
+        check(phase.rows().size() == 2 && phase.rows().get(0).mind().subject().equals(a.prior().subject()), "sorted minds");
+        check(first.packet().id().equals(second.packet().id()) && first.packet().choice().equals(second.packet().choice())
+                && first.packet().terms().compareTo(second.packet().terms()) < 0, "subject-scoped local zero IDs");
+        for (int i = 0; i < 2; i++) check(Arrays.equals(phase.proposals().get(i).canonicalBytes(),
+                reverse.proposals().get(i).canonicalBytes()), "order-independent phase bytes");
+        refused(() -> IssuedIntent.restoreIssued(first.canonicalBytes(), b.prior(), b.input()), "foreign intent");
+        refused(() -> new IntentPhase.Transition(a.prior(), b.input()), "foreign input");
+    }
+
     public static void main(String[] args) {
         matrix.Streams.utf8();
         day();
@@ -186,6 +217,7 @@ public final class WitnessedIntents {
         ambiguity();
         convergence();
         provisionalActs();
+        scopedOrder();
         Probes.leave("VERDICT WITNESSED_INTENTS_HELD cases=" + cases + " cases_none=0", cases > 0);
     }
 }
