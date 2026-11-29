@@ -2,6 +2,8 @@ package matrix.realworld;
 
 import java.util.Objects;
 import java.util.Optional;
+import java.util.List;
+import java.util.TreeMap;
 import matrix.causal.CausalRecord.PerceptRef;
 import matrix.causal.CausalRecord.ClaimKey;
 import matrix.causal.CausalRecord.ClaimPosition;
@@ -95,6 +97,50 @@ public final class EpistemicJournal {
         }
 
         public Disposition disposition() { return revision.isPresent() ? Disposition.PROVISIONALLY_SETTLED : Disposition.OPEN; }
+    }
+
+    /** The empty prefix and folded events have separate SHA-256 domains. */
+    static final String EMPTY_PREFIX = "f8687d8dc368ba30d52fb285369b56b9b81460255d400f1c454a6b9498a0f6d7";
+
+    public record Checkpoint(Optional<EventId> lastFolded, String commitment, List<Episode> active) {
+        public Checkpoint {
+            Objects.requireNonNull(lastFolded, "last folded event");
+            if (commitment.length() != 64) throw new IllegalArgumentException("invalid prefix length");
+            for (int i = 0; i < commitment.length(); i++) {
+                char c = commitment.charAt(i);
+                if ((c < '0' || c > '9') && (c < 'a' || c > 'f')) {
+                    throw new IllegalArgumentException("invalid prefix commitment");
+                }
+            }
+            active = List.copyOf(active);
+            if (active.size() > MAX_ACTIVE || (lastFolded.isEmpty()
+                    && (!active.isEmpty() || !EMPTY_PREFIX.equals(commitment)))) {
+                throw new IllegalArgumentException("invalid checkpoint");
+            }
+            Relation last = null;
+            for (Episode episode : active) {
+                Relation key = episode.relation();
+                if (last != null && last.compareTo(key) >= 0
+                        || episode.opened().compareTo(lastFolded.orElseThrow()) > 0) {
+                    throw new IllegalArgumentException("unordered or future checkpoint episode");
+                }
+                for (Episode prior : active) {
+                    if (prior != episode && prior.opened().equals(episode.opened())) {
+                        throw new IllegalArgumentException("reused checkpoint identity");
+                    }
+                }
+                last = key;
+            }
+        }
+    }
+
+    static void apply(TreeMap<Relation, Episode> active, Event event) {
+        Relation key = event.episode().relation();
+        if (event.revision().isPresent()) {
+            if (!event.episode().equals(active.remove(key))) throw new IllegalArgumentException("CLOSE without its OPEN");
+        } else if (active.size() >= MAX_ACTIVE || active.putIfAbsent(key, event.episode()) != null) {
+            throw new IllegalArgumentException("duplicate or overflowing OPEN");
+        }
     }
 
     private EpistemicJournal() {}
