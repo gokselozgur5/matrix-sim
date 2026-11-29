@@ -37,6 +37,45 @@ public record IntentPacket(Subject actor, CausalId.Intent id, CausalId.Choice ch
             throw new IllegalArgumentException("intent evidence capacity");
         occurrences = List.copyOf(occurrences);
         displaced = List.copyOf(displaced);
+        Occurrence previous = null;
+        for (Occurrence item : occurrences) {
+            if (!item.percept.subject().equals(actor) || item.percept.id().tick() > id.tick()
+                    || item.memory.revision() > revision || previous != null
+                    && (previous.percept.compareTo(item.percept) >= 0 || previous.memory.compareTo(item.memory) >= 0))
+                throw new IllegalArgumentException("out-of-order or foreign decision evidence");
+            previous = item;
+        }
+        validateRoles(occurrences, clock, purpose, displaced, target, revision, id.tick());
+    }
+
+    private static void validateRoles(List<Occurrence> table, int clock, IntentPurpose purpose,
+                                      List<Displaced> displaced, Principal target, long revision, long tick) {
+        var used = new java.util.HashSet<Integer>();
+        used.add(clock);
+        markRoles(purpose, used);
+        if (clock < 0 || clock >= table.size() || table.get(clock).memory.revision() != revision
+                || table.get(clock).percept.id().tick() != tick)
+            throw new IllegalArgumentException("clock must belong to this transition");
+        if (purpose instanceof IntentPurpose.Assistance help && help.openingRevision() > revision
+                || purpose instanceof IntentPurpose.Appointment && !displaced.isEmpty())
+            throw new IllegalArgumentException("invalid goal for the decision");
+        int previous = -1;
+        for (Displaced conflict : displaced) {
+            int notice = conflict.appointment.notice();
+            if (notice <= previous || conflict.place.equals(target))
+                throw new IllegalArgumentException("invalid competing reservation");
+            previous = notice;
+            markRoles(conflict.appointment, used);
+        }
+        if (used.size() != table.size() || used.stream().anyMatch(i -> i < 0 || i >= table.size()))
+            throw new IllegalArgumentException("missing or unreferenced decision evidence");
+    }
+
+    private static void markRoles(IntentPurpose purpose, java.util.Set<Integer> used) {
+        var roles = purpose.basis();
+        if (new java.util.HashSet<>(roles).size() != roles.size())
+            throw new IllegalArgumentException("duplicate occurrence in distinct goal roles");
+        used.addAll(roles);
     }
 
     public IntentTerms terms() {
