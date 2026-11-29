@@ -65,6 +65,12 @@ echo '{"chronos":"command","tick":1,"cmd":"sink now"}' >> "$work/invalid"
 refused 'legacy sink addressing'
 sed 's/effect-tick-v1/unknown/' "$work/genesis" > "$work/invalid"
 refused 'unknown commandAddressing'
+for value in '{"commandAddressing":"effect-tick-v1"}' '"effect-tick-v1"false'; do
+    sed "s/\"effect-tick-v1\"/$value/" "$work/genesis" > "$work/invalid"
+    refused 'unknown commandAddressing'
+done
+sed 's/}$//' "$work/genesis" > "$work/invalid"
+refused 'unknown commandAddressing'
 
 for tick in 0 -9223372036854775808; do
     cp "$work/genesis" "$work/invalid"
