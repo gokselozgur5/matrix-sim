@@ -240,7 +240,7 @@ public final class PerceptInputs {
         check("scoped", "receipt-order-is-subject-scoped",
                 zero.compareTo(otherReceipt) != 0);
         rejects("scoped", "intent-refuses-other-subject-basis",
-                () -> new CausalRecord.IntentProposal(
+                () -> new CausalRecord.IntentTerms(
                         new CausalId.Intent(12, 0), new CausalId.Choice(12, 0),
                         fixture.subject, new CausalRecord.Symbol("goal"),
                         new CausalRecord.Symbol("act"), fixture.claimed,
@@ -340,7 +340,7 @@ public final class PerceptInputs {
                                 "subject()->matrix.causal.CausalRecord$Subject:public",
                                 "toString()->java.lang.String:public final")));
         check("roster", "intent-basis-is-scoped",
-                java.util.Arrays.stream(CausalRecord.IntentProposal.class.getRecordComponents())
+                java.util.Arrays.stream(CausalRecord.IntentTerms.class.getRecordComponents())
                         .filter(component -> component.getName().equals("receiptBasis"))
                         .map(component -> component.getGenericType().getTypeName()).toList()
                         .equals(List.of(

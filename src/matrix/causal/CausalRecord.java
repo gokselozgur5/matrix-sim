@@ -27,7 +27,7 @@ import java.util.Optional;
  */
 public sealed interface CausalRecord permits CausalRecord.TruthEntry,
         CausalRecord.DeliveryAttempt, CausalRecord.PerceptReceipt,
-        CausalRecord.ReceiptAudit, CausalRecord.IntentProposal,
+        CausalRecord.ReceiptAudit, CausalRecord.IntentTerms,
         CausalRecord.IntentValidation, CausalRecord.CommittedAction,
         CausalRecord.Effect, CausalRecord.SettlementEntry {
 
@@ -639,13 +639,13 @@ public sealed interface CausalRecord permits CausalRecord.TruthEntry,
         @Override public Kind kind() { return Kind.RECEIPT_AUDIT; }
     }
 
-    /** Immutable request emitted by a mind; it has no authority to mutate state. */
-    record IntentProposal(CausalId.Intent id, CausalId.Choice choice, Subject actor,
+    /** Untrusted transport terms. Only the real-side transition can issue a resident's proposal. */
+    record IntentTerms(CausalId.Intent id, CausalId.Choice choice, Subject actor,
                           Symbol goal, Symbol requestedAct, Principal target,
                           List<PerceptRef> receiptBasis,
                           List<MemoryRef> memoryBasis)
-            implements CausalRecord, Comparable<IntentProposal> {
-        public IntentProposal {
+            implements CausalRecord, Comparable<IntentTerms> {
+        public IntentTerms {
             Objects.requireNonNull(id, "intent id");
             Objects.requireNonNull(choice, "choice id");
             Objects.requireNonNull(actor, "intent actor");
@@ -680,8 +680,11 @@ public sealed interface CausalRecord permits CausalRecord.TruthEntry,
 
         @Override public Kind kind() { return Kind.INTENT_PROPOSAL; }
 
-        @Override public int compareTo(IntentProposal other) {
-            return id.compareTo(Objects.requireNonNull(other, "other intent").id);
+        @Override public int compareTo(IntentTerms other) {
+            int tickOrder = Long.compare(id.tick(), other.id.tick());
+            if (tickOrder != 0) return tickOrder;
+            int subjectOrder = actor.compareTo(other.actor);
+            return subjectOrder != 0 ? subjectOrder : Integer.compare(id.sequence(), other.id.sequence());
         }
     }
 
