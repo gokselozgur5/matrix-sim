@@ -279,6 +279,27 @@ public final class WitnessedIntents {
         refused(() -> IntentPacketCodec.decode(badRole), "clock index outside table");
     }
 
+    private static void competition() {
+        var early = MotivatedGoals.step(MotivatedGoals.day(6), MotivatedGoals.notice(6));
+        var appointments = MotivatedGoals.step(early, MotivatedGoals.ack(7));
+        check(IssuedIntent.step(appointments, input(9, clock(6))).proposal().isEmpty(), "two appointments defer");
+        var help = MotivatedGoals.step(appointments, REQUEST);
+        check(IssuedIntent.step(help, input(10, clock(6))).proposal().orElseThrow().packet().displaced().size() == 2,
+                "one help episode cites every competing appointment");
+        var compatible = MotivatedGoals.seen(MotivatedGoals.WORK, new Notice(SUBJECT, MotivatedGoals.WORK, MotivatedGoals.HOME, 6));
+        var both = MotivatedGoals.step(MotivatedGoals.day(6), compatible);
+        both = MotivatedGoals.step(MotivatedGoals.step(both, MotivatedGoals.ack(7)), REQUEST);
+        check(both.goalOptions().goals().size() == 3 && IssuedIntent.step(both, input(10, clock(6))).proposal().isEmpty(),
+                "an additional compatible appointment defeats interruption");
+        var before = MotivatedGoals.step(MotivatedGoals.day(6), REQUEST);
+        var after = MotivatedGoals.step(MotivatedGoals.step(before, MotivatedGoals.notice(6)), MotivatedGoals.ack(8));
+        check(IssuedIntent.step(after, input(10, clock(6))).proposal().isEmpty(), "later agreement defeats interruption");
+        check(IssuedIntent.step(after, input(10, clock(8))).proposal().isEmpty(), "jump past all due slots");
+        var sole = MotivatedGoals.step(MotivatedGoals.day(9), REQUEST);
+        check(IssuedIntent.step(sole, input(8, clock(6))).proposal().orElseThrow().packet().displaced().isEmpty(),
+                "single help reservation issues without an invented cost");
+    }
+
     public static void main(String[] args) {
         matrix.Streams.utf8();
         day();
@@ -291,6 +312,7 @@ public final class WitnessedIntents {
         scopedOrder();
         forgedPossibilities();
         maximumFrame();
+        competition();
         Probes.leave("VERDICT WITNESSED_INTENTS_HELD cases=" + cases + " cases_none=0", cases > 0);
     }
 }
