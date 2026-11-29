@@ -1,6 +1,7 @@
 import matrix.Simulation;
 import matrix.core.Config;
 import matrix.entities.Pill;
+import matrix.realworld.Bond;
 import matrix.realworld.NeuralLink;
 
 import java.util.ArrayList;
@@ -45,9 +46,10 @@ import java.util.List;
  * makes that exact rather than approximate. Nothing closes a
  * real-world link ahead of RealWorldSystem's own accrual loop — the
  * two doors that close one clean, self-substantiation and the treaty,
- * both run at or after it — and every avatar death lands in the
- * machine node, which runs before it. So open-at-tick-start is
- * open-at-accrual, and dead-at-tick-end is dead-at-accrual.
+ * both run at or after it. The machine node kills before accrual.
+ * Room 303 can restore a dead avatar after accrual (#1090), so
+ * post-tick liveness is corrected by the bond's firing tick and
+ * the identity of the mind it saved. A fired edge is retained.
  *
  * THE VERDICT IS NOT WRITTEN HERE, and that is the whole point of #1130.
  * What this instrument establishes is a CONTRACT — every nonzero ledger
@@ -68,9 +70,7 @@ import java.util.List;
  * It was almost certainly true when it was written — and `4316525`, one
  * day later, broke seed 7 with nothing left in the repository able to
  * notice. Measured at 57bbf96: seeds 0..59 hold SEVEN breaks —
- * 4, 7, 8, 13, 34, 49 and 52 — one anomaly each. The defect is #1090 and
- * this record does not close it; what this record closes is the sentence
- * that kept it invisible.
+ * 4, 7, 8, 13, 34, 49 and 52 — one anomaly each before the #1090 fix.
  *
  * Usage: java -cp out:probes/out LedgerMirror [ticks] [seed]
  *        java -cp out:probes/out LedgerMirror --sweep A..B [ticks]
@@ -182,6 +182,11 @@ public final class LedgerMirror {
         Simulation sim = new Simulation(seed, null, null);
         var world = reflect(() -> Probes.world(sim));
         var links = reflect(() -> Probes.links(reflect(() -> Probes.realWorld(sim))));
+        List<Bond> bonds = reflect(() -> {
+            var field = Simulation.class.getDeclaredField("bonds");
+            field.setAccessible(true);
+            return ((Bond.Registry) field.get(sim)).edges();
+        });
 
         long anomalies = 0;
         long compared = 0;
@@ -194,9 +199,7 @@ public final class LedgerMirror {
             // both are the accrual point's truth: a link born this tick — the
             // One's — joins after the wheel turned, and a link that closes
             // during the tick closes after it has already contributed.
-            // Liveness is read AFTER, for the same reason with the sign
-            // flipped: a mind killed this tick was killed in the machine node,
-            // which runs ahead of the wheel, so it was already dead at accrual.
+            // The bond record below accounts for liveness restored by Room 303.
             openAtAccrual.clear();
             for (NeuralLink l : links) {
                 if (!l.closed()) {
@@ -219,7 +222,13 @@ public final class LedgerMirror {
             // crediting them anyway would hide an off-window accrual bug —
             // the unpark spike (#133) made off-window deltas real and
             // exposed the unconditional credit.
-            if ((world.tick() + 1) % Config.ACCRUE_EVERY_TICKS == 0) {
+            long nodeTick = world.tick() + 1;
+            if (nodeTick % Config.ACCRUE_EVERY_TICKS == 0) {
+                for (Bond bond : bonds) {
+                    if (bond.firedAt() == nodeTick) {
+                        openAtAccrual.removeIf(link -> link.human == bond.resurrected());
+                    }
+                }
                 for (NeuralLink l : openAtAccrual) {
                     if (l.avatar.alive) {
                         mirror += l.avatar.pill == Pill.RED ? Config.RESIDUE_RED : Config.RESIDUE_BLUE;
