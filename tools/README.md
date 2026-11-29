@@ -193,10 +193,10 @@ verdict when it reached zero (#1485). `swept=` and `refused=` stayed.
 ## The exit grammar — what a low code means, and who may spend it
 
 <!-- figure: ls tools/*.sh | wc -l == 18 -->
-<!-- figure: ls probes/*.java | wc -l == 74 -->
-Every program in this tree that a script branches on: eighteen tools, fifty-odd
-probes, and the teleprinter. Three populations, and until #1241 measured them,
-three different meanings for `2`.
+<!-- figure: ls probes/*.java | wc -l == 75 -->
+Scripts branch on exit codes from eighteen tools, the Java probes, and the
+teleprinter. Until #1241 measured them, those three populations used three
+different meanings for `2`.
 
 | code | meaning | who spends it |
 |---|---|---|
