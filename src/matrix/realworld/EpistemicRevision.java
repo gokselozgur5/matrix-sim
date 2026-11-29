@@ -29,8 +29,11 @@ final class EpistemicRevision {
     }
 
     /** Only a complete sequence from birth can attest the entire value from narrative bytes. */
-    static void checkGenesis(long revision, List<MemoryTrace> history, MindState.Overflow overflow, EpistemicJournal journal) {
-        if (history.isEmpty()) return;
+    static void checkGenesis(long revision, List<MemoryTrace> history, MindState.Overflow overflow, EpistemicJournal journal, Motivation expected) {
+        if (history.isEmpty()) {
+            if (!expected.equals(Motivation.empty())) throw new IllegalArgumentException("birth contains acquired motivation");
+            return;
+        }
         long group = 0;
         int sequence = 0;
         long tick = -1;
@@ -48,16 +51,21 @@ final class EpistemicRevision {
         if (group != revision) return;
 
         EpistemicJournal replayed = EpistemicJournal.empty();
+        MotivationTransition motivation = new MotivationTransition(Motivation.empty());
         EpistemicRevision working = new EpistemicRevision(List.of(), List.of());
         for (MemoryTrace trace : history) {
             if (trace.id().sequence() == 0) {
                 replayed = replayed.append(working.events);
+                motivation = new MotivationTransition(motivation.finish());
                 working.events.clear();
                 working.overflow = MindState.Overflow.NONE;
             }
             var raw = trace.withStatus(MindState.EpistemicStatus.UNRESOLVED);
-            working.receive(new MemoryTrace(raw.id(), raw.basis(), raw.interpretation()));
+            var occurrence = new MemoryTrace(raw.id(), raw.basis(), raw.interpretation());
+            motivation.receive(working.history, occurrence);
+            working.receive(occurrence);
         }
+        if (!motivation.finish().equals(expected)) throw new IllegalArgumentException("acquisition disagrees with genesis");
         if (!working.history.equals(history) || working.overflow != overflow || !replayed.append(working.events).equals(journal)) {
             throw new IllegalArgumentException("epistemic state disagrees with complete genesis evidence");
         }
