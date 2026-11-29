@@ -295,11 +295,7 @@ public final class LatticeFence {
                     TypeMirror memberType = member.getKind() == ElementKind.FIELD
                             ? typeUtils.asMemberOf(receiver, member) : member.asType();
                     if (member.getKind() == ElementKind.FIELD
-                            && containsQualified(memberType, "matrix.realworld.MindState")
-                            && (!type.getQualifiedName().contentEquals("matrix.realworld.Human")
-                            || !member.getSimpleName().contentEquals("mindState")
-                            || !member.getModifiers().contains(Modifier.PRIVATE)
-                            || member.getModifiers().contains(Modifier.STATIC))) {
+                            && holdsMind(memberType) && !auditedMindSlot(type, member, memberType)) {
                         mindMisowned++;
                         offences.add("LATTICE mind state misowned/multiplied by "
                                 + type.getQualifiedName() + "." + member.getSimpleName());
@@ -352,6 +348,31 @@ public final class LatticeFence {
             return new Reading(swept, entitiesReach, coreReach, worldHolds, causalReach,
                     reducerWorld, bridgeMutable, mindMisowned, mainDepended, worldFields,
                     mindParticipants, bridgeDeclarations, offences);
+        }
+
+        private boolean holdsMind(TypeMirror type) {
+            return containsQualified(type, "matrix.realworld.MindState")
+                    || containsQualified(type, "matrix.realworld.IntentPhase")
+                    || containsQualified(type, "matrix.realworld.IntentPhase.Transition")
+                    || containsQualified(type, "matrix.realworld.IssuedIntent.Step");
+        }
+
+        private boolean auditedMindSlot(TypeElement owner, Element field, TypeMirror type) {
+            String slot = owner.getQualifiedName() + "." + field.getSimpleName();
+            if (slot.equals("matrix.realworld.Human.mindState"))
+                return type.toString().equals("matrix.realworld.MindState")
+                        && field.getModifiers().contains(Modifier.PRIVATE) && !field.getModifiers().contains(Modifier.STATIC);
+            if (!field.getModifiers().equals(Set.of(Modifier.PRIVATE, Modifier.FINAL))
+                    || !owner.getModifiers().contains(Modifier.FINAL) || !field.getEnclosingElement().equals(owner))
+                return false;
+            return switch (slot) {
+                case "matrix.realworld.IntentPhase.Transition.prior" -> owner.getKind() == ElementKind.RECORD
+                        && type.toString().equals("matrix.realworld.MindState");
+                case "matrix.realworld.IssuedIntent.Step.mind" -> type.toString().equals("matrix.realworld.MindState");
+                case "matrix.realworld.IntentPhase.rows" -> type.toString()
+                        .equals("java.util.List<matrix.realworld.IssuedIntent.Step>");
+                default -> false;
+            };
         }
 
         private boolean mindSignature(Element member) {
