@@ -4,11 +4,10 @@ import matrix.causal.CausalRecord.MemoryRef;
 import matrix.causal.CausalRecord.PerceptReceipt;
 import matrix.causal.PerceptInputs.MindInput;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-/** The pure V1 transition from visible presentations to unresolved lived memory. */
+/** The pure V4 transition from received evidence to lived memory and cited epistemic revision. */
 public final class MindReducer {
 
     public static MindState reduce(MindState prior, MindInput input) {
@@ -28,13 +27,10 @@ public final class MindReducer {
         }
 
         long revision = Math.addExact(prior.revision(), 1);
-        int keep = Math.min(old.size(), MindState.MAX_HISTORY_V1 - input.receipts().size());
-        ArrayList<MindState.MemoryTrace> history =
-                new ArrayList<>(keep + input.receipts().size());
-        history.addAll(old.subList(old.size() - keep, old.size()));
+        EpistemicRevision working = new EpistemicRevision(prior);
         for (int sequence = 0; sequence < input.receipts().size(); sequence++) {
             PerceptReceipt receipt = input.receipts().get(sequence);
-            history.add(new MindState.MemoryTrace(
+            working.receive(new MindState.MemoryTrace(
                     new MemoryRef(prior.subject(), revision, sequence),
                     receipt.ref(),
                     new MindState.InterpretationV1(
@@ -43,7 +39,8 @@ public final class MindReducer {
                             MindState.EpistemicStatus.UNRESOLVED,
                             receipt.presentedClaim())));
         }
-        return new MindState(prior.subject(), revision, history);
+        return new MindState(prior.subject(), revision, working.history,
+                working.overflow, prior.journal().append(working.events));
     }
 
     private MindReducer() {}
