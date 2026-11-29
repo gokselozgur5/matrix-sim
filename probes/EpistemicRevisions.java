@@ -10,6 +10,7 @@ public final class EpistemicRevisions {
     private static final Subject SUBJECT = new Subject("resident");
     private static final Principal SOURCE = new Principal(PrincipalKind.HUMAN, "speaker");
     private static int cases;
+    private static int killed;
 
     private static PresentedClaim say(String key, String position) {
         return new PresentedClaim(ClaimClass.STRUCTURED, new ClaimKey(key), new ClaimPosition(position),
@@ -129,13 +130,13 @@ public final class EpistemicRevisions {
         check(suffix.size() == 128 && full.journal().active().isEmpty(), "128 events before first fold");
         var next = step(full, say("next", "a"), say("next", "b"));
         var journal = next.journal();
-        commitment(full, next);
         var first = suffix.get(0);
         check(journal.events().size() == 128 && journal.events().get(0).equals(suffix.get(1))
                 && journal.checkpoint().lastFolded().get().equals(first.id())
                 && journal.checkpoint().active().equals(List.of(first.episode()))
                 && !journal.checkpoint().commitment().equals(full.journal().checkpoint().commitment())
                 && journal.active().equals(List.of(journal.events().get(127).episode())), "129 folds the oldest OPEN only");
+        commitment(full, next);
         var restored = MindState.fromCanonicalBytes(next.canonicalBytes());
         var correction = revise(ref(next.revision(), 0), "b");
         var after = step(next, correction);
@@ -268,6 +269,7 @@ public final class EpistemicRevisions {
             if (child.waitFor() == 0 || !output.contains(failure)) {
                 throw new AssertionError("mutant escaped " + failure + ": " + output);
             }
+            killed++;
             System.out.println("EPISTEMIC_MUTANT_RED " + failure);
         } finally {
             try (var paths = Files.walk(dir)) {
@@ -297,11 +299,14 @@ public final class EpistemicRevisions {
         String journal = "realworld/EpistemicJournal";
         mutant(journal, "int MAX_ACTIVE = 32", "int MAX_ACTIVE = 33", "32 plus one retains");
         mutant(journal, "int MAX_EVENTS = 128", "int MAX_EVENTS = 129", "129 folds the oldest OPEN");
-        mutant(journal, "commitPrefix(folded.commitment(), oldest)", "folded.commitment()", "commitment binds exact oldest event bytes");
+        mutant(journal, "commitPrefix(folded.commitment(), oldest)", "commitPrefix(folded.commitment(), event)", "commitment binds exact oldest event bytes");
         mutant(journal, "if (!event.episode().equals(active.remove(key)))", "if (active.remove(key) != null && false)",
                 "missing OPEN");
         mutant(journal, "previous != null && previous.compareTo(id) >= 0\n                    || id.sequence() != (previous != null && previous.revision() == id.revision()\n                    ? Math.addExact(previous.sequence(), 1) : 0)",
                 "previous != null && id.revision() < previous.revision()", "closed identity with fresh");
+        mutant("realworld/MindReducer", "if (input.receipts().isEmpty()) return prior;", "if (input.receipts().isEmpty()) return MindState.initial(prior.subject());", "empty input is the exact prior value");
+        mutant("realworld/EpistemicCodec", "for (Event event : journal.events()) writeEvent(out, event);",
+                "for (Event event : journal.events()) if (event.revision().isEmpty()) writeEvent(out, event);", "truncated");
         mutant("causal/PerceptReceipts", "visible.presentedClaim(),",
                 "new CausalRecord.PresentedClaim(visible.presentedClaim().claimClass(), new CausalRecord.ClaimKey(attempt.actualSource().key()), visible.presentedClaim().position(), visible.presentedClaim().relation(), visible.presentedClaim().speech()),",
                 "visible grammar and hidden audit twins");
@@ -317,6 +322,7 @@ public final class EpistemicRevisions {
         }
         contract();
         if (args.length == 0) mutations();
-        Probes.leave("VERDICT EPISTEMIC_REVISIONS_HELD cases=" + cases, true);
+        Probes.leave("VERDICT EPISTEMIC_REVISIONS_HELD cases=" + cases + " mutants=" + killed,
+                cases > 0 && (args.length == 1 || killed == 18));
     }
 }
