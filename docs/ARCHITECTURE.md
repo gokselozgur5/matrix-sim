@@ -270,8 +270,8 @@ every episode anchored to it. A correction then attempts its replacement
 against the surviving assertions. One mind may carry at most 32 active episodes.
 A whole candidate set that exceeds the remaining capacity leaves its receipt
 marked `CAPACITY_BLOCKED`. The 128-event journal folds older events into a
-checkpoint and a SHA-256 prefix commitment. MindState V4 snapshots preserve
-that bounded evidence and reconstruct the same next transition.
+checkpoint and a SHA-256 prefix commitment. The current MindState codec
+preserves that bounded evidence and reconstructs the same next transition.
 
 ### Mind-owned goals (#1698)
 
