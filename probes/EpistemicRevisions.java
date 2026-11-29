@@ -140,6 +140,20 @@ public final class EpistemicRevisions {
         }
     }
 
+    private static void carriedReplacement() {
+        var prior = step(birth(), say("door", "a"), say("door", "b"), say("bank", "b"));
+        var corrected = step(prior, revise(ref(1, 0), "c"));
+        var state = noise(corrected, 65);
+        var events = new ArrayList<>(state.journal().events());
+        var opened = events.get(2);
+        var original = opened.episode().current();
+        var altered = new MindState.MemoryTrace(original.id(), original.basis(), original.interpretation(), Optional.of(say("bank", "c")));
+        var bank = new EpistemicJournal.Episode(opened.id(), prior.history().get(2), altered);
+        events.set(2, new EpistemicJournal.Event(opened.id(), bank, Optional.empty()));
+        refused(() -> new MindState(SUBJECT, state.revision(), state.history(), state.overflow(),
+                new EpistemicJournal(state.journal().checkpoint(), events)), "carried correction inherits its carried target claim");
+    }
+
     private static void carriedCopies() {
         var abc = noise(step(birth(), say("door", "a"), say("door", "b"), say("door", "c")), 65);
         var events = new ArrayList<>(abc.journal().events());
@@ -380,6 +394,7 @@ public final class EpistemicRevisions {
         residentContradictions();
         siblingClosures();
         carriedCopies();
+        carriedReplacement();
         impossibleTarget();
         genesisEvidence();
         retiredBeforeOpen();
