@@ -38,11 +38,13 @@ public final class ChronosLog {
     /** The first line, before tick 1: which universe this is a recording of. */
     public void genesis(long seed, int version) {
         out.print("{\"chronos\":\"genesis\",\"seed\":" + seed + ",\"version\":" + version
-                + ",\"config\":\"" + configFingerprint() + "\"}\n");
+                + ",\"config\":\"" + configFingerprint()
+                + "\",\"commandAddressing\":\"" + ChronosLine.COMMAND_ADDRESSING + "\"}\n");
     }
 
     /** An operator command at its tick — the only true external nondeterminism. */
-    public void command(long tick, String cmd) {
+    public void command(long completedTick, String cmd) {
+        long tick = Math.addExact(completedTick, ChronosLine.commandDelay(cmd));
         out.print("{\"chronos\":\"command\",\"tick\":" + tick
                 + ",\"cmd\":\"" + escape(cmd) + "\"}\n");
     }
