@@ -47,4 +47,19 @@ public enum Cast {
 
     /** Convenience lookup returning the derived sheet for {@code name}. */
     public static Sheet byName(String name) { return byCastName(name).sheet(); }
+
+    /** Selftest lock: all ten cast members resolve via constant and {@link #byName}. */
+    public static String registryLine() {
+        for (Cast member : values()) {
+            Sheet direct = member.sheet();
+            Sheet lookup = byName(member.canonicalName());
+            if (!direct.equals(lookup) || direct.family() != member.family()) {
+                throw new IllegalStateException("cast registry mismatch for " + member.canonicalName());
+            }
+        }
+        if (ARCHITECT.sheet(6).stat(Family.FATIGUE_AXIS) != 6) {
+            throw new IllegalStateException("Architect SYSTEM fatigue did not read livedVersions");
+        }
+        return "CAST registry held: " + values().length + " members (Trinity..Otto Aydin)";
+    }
 }

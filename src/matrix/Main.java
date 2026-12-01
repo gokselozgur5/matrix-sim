@@ -300,6 +300,9 @@ public final class Main {
         // private, and the setter still refuses what --scale refuses and
         // refuses any write once the world has read it.
         System.out.println(matrix.core.Config.dialLockLine());
+        // The named cast registry is a lock too (#895): all ten canonical
+        // members resolve identically via enum constant and byName lookup.
+        System.out.println(matrix.character.Cast.registryLine());
         Simulation first = new Simulation(seed, null, null);
         List<Digest> a = first.run(ticks);
         List<Digest> b = new Simulation(seed, null, null).run(ticks);
