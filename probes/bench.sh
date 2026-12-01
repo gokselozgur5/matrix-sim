@@ -473,6 +473,7 @@ table() {
   judge SheetBench   'VERDICT CAST_BOOT_AGREES bench=6 world=6' --boot-version
   # NO_VERDICT SheetBench: avalanche figures are printed for inspection; bounds are judged by --avalanche-selfcheck above.
   run   SheetBench   --avalanche
+  # NO_VERDICT CastRoster: prints the canonical cast roster with derived sheets for inspection; no pass/fail claim.
   run   CastRoster
   judge DocLint      'VERDICT DOCS_TRUE gaps=D-055,D-056,D-057'         "$TICKS"
   judge DocLint      'SELFCHECK VERDICT DOCLINT_FALSIFIABLE cases=37 broken=0' --selfcheck
