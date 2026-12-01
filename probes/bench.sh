@@ -428,6 +428,8 @@ table() {
   # Writing the cases found a defect in the OTHER half: the row join was a plain
   # contains, so a row saying --prefix read as naming --pr.
   judge CatalogFlags 'CATALOG SELFCHECK VERDICT READER_HOLDS cases=27 failed=0' --selfcheck
+  judge RunCensus    'VERDICT EVERY_RUN_ROW_SAYS_WHY undeclared=0 phantom=0 malformed=0 reader_gap=0 rows_none=0 table_none=0'
+  judge RunCensus    'RUN SELFCHECK VERDICT READER_HOLDS cases=8 failed=0' --selfcheck
   # The third verb, kept proven. `known` had zero rows and zero tests (#1231) —
   # and it is the verb the tree reaches for when a defect is real and the fix is
   # not ready, which is the worst moment to discover it stopped working. This
@@ -469,6 +471,7 @@ table() {
   # figures each bound MUST refuse, so both have been watched saying no.
   judge SheetBench   'AVALANCHE SELFCHECK VERDICT BOUNDS_REFUSE cases=12 failed=0 bitflip_tolerance=0.01 corr_bound=0.15' --avalanche-selfcheck
   judge SheetBench   'VERDICT CAST_BOOT_AGREES bench=6 world=6' --boot-version
+  # NO_VERDICT SheetBench: avalanche figures are printed for inspection; bounds are judged by --avalanche-selfcheck above.
   run   SheetBench   --avalanche
   judge DocLint      'VERDICT DOCS_TRUE gaps=D-055,D-056,D-057'         "$TICKS"
   judge DocLint      'SELFCHECK VERDICT DOCLINT_FALSIFIABLE cases=37 broken=0' --selfcheck
@@ -544,9 +547,13 @@ table() {
   judge CensusBeatDrift 'VERDICT DRIFT_WITHIN_BAND compared=16/16 band=200' \
         42,7 6000 --band 200 --baseline-file probes/beatdrift.baseline
   judge DrawMeter    'VERDICT FREEZE_HELD window=40' "$TICKS"
+  # NO_VERDICT ChainDump: dumps the causal chain for human reading; no pass/fail claim.
   run   ChainDump    "$TICKS"
+  # NO_VERDICT LinkTrace: traces link history for human inspection; pending #816 verdict evaluation.
   run   LinkTrace    "Nadia Petrov" "$TICKS"
+  # NO_VERDICT NameCensus: prints name distribution census; pending #816 verdict evaluation.
   run   NameCensus   42
+  # NO_VERDICT SheetDump: dumps every character sheet for inspection; no pass/fail claim.
   run   SheetDump    --all
   # The census against the prose that reports it. Its four numbers are the
   # only counts left in `probes/README.md` with a producer to run; the three
