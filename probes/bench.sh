@@ -310,7 +310,7 @@ table() {
   # literal spells — noise while `unresolved` is above zero, and SEAL_HYGIENE_HELD is the
   # proof: pinned, printed every green run, formatted rather than written. Pinning them
   # makes the next word to join them arrive as a decision instead of as a default.
-  judge VerdictCensus 'VERDICT VERDICT_CENSUS_STATED unasked=75 unresolved=9 unmatched=17 read_none=0'
+  judge VerdictCensus 'VERDICT VERDICT_CENSUS_STATED unasked=76 unresolved=9 unmatched=17 read_none=0'
   judge GrammarTwins 'VERDICT GRAMMAR_TWINS_AGREE writer_only=0 reader_only=0 diverged=0 read_none=0'
   judge SealHygiene  'VERDICT SEAL_HYGIENE_HELD breaks=0 checked_none=0'
   judge SnapshotCertificates 'VERDICT SNAPSHOT_CERTIFICATES short_factory=false matches_digest=true digests_none=0'
