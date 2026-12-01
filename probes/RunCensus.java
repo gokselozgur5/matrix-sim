@@ -20,6 +20,10 @@ public final class RunCensus {
 
     public static void main(String[] args) throws Exception {
         matrix.Streams.utf8();
+        if (args.length > 0 && args[0].equals("--selfcheck")) {
+            selfcheck(Files.createTempDirectory("runcensus"));
+            return;
+        }
         if (args.length > 0 && args[0].startsWith("--")) {
             System.err.println("FATAL unknown flag: " + args[0]);
             System.exit(Probes.Outcome.REFUSED.code());
@@ -77,5 +81,31 @@ public final class RunCensus {
         return new int[]{runRows, runClasses.size(), declCount, declared.size(),
                 judgedRows, judgedUnquoted, shapeRows, undeclared, phantom, malformed,
                 readerGap, rowsNone, tableNone};
+    }
+
+    private static void selfcheck(Path tmp) throws IOException {
+        String[][] cases = {
+            {"held-judge-only", "  judge Foo 'VERDICT OK'\n", "0,0,0,0,0"},
+            {"held-declared", "  # NO_VERDICT Foo: dump\n  run Foo --all\n", "0,0,0,0,0"},
+            {"undeclared", "  run Foo --all\n", "1,0,0,0,0"},
+            {"phantom", "  # NO_VERDICT Foo: dump\n  judge Foo 'VERDICT OK'\n", "0,1,0,0,0"},
+            {"malformed-empty", "  # NO_VERDICT Foo:\n  judge Bar 'VERDICT OK'\n", "0,0,1,0,0"},
+            {"malformed-nocolon", "  # NO_VERDICT Foo dump\n  judge Bar 'VERDICT OK'\n", "0,0,1,0,0"},
+            {"mid-line-ignored", "  # see NO_VERDICT Foo: x\n  judge Bar 'VERDICT OK'\n", "0,0,0,0,0"},
+            {"empty-table", "", "0,0,0,1,1"}
+        };
+        int failed = 0;
+        for (int i = 0; i < cases.length; i++) {
+            Path f = tmp.resolve("bench-" + i + ".sh");
+            Files.writeString(f, cases[i][1], StandardCharsets.UTF_8);
+            int[] r = inspect(f);
+            String got = r[7] + "," + r[8] + "," + r[9] + "," + r[11] + "," + r[12];
+            if (!got.equals(cases[i][2])) {
+                System.err.println("FAIL " + cases[i][0] + " expected=" + cases[i][2] + " got=" + got);
+                failed++;
+            }
+        }
+        Probes.leave("RUN SELFCHECK VERDICT " + (failed == 0 ? "READER_HOLDS" : "READER_BROKEN")
+                + " cases=" + cases.length + " failed=" + failed, failed == 0);
     }
 }
