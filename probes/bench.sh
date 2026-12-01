@@ -366,13 +366,13 @@ table() {
   # the count: those probes exit with their own code, which is not a lie, only a second
   # place the contract lives (#1214).
   #
-  # It read 11, then 10, and it reads 5 now — and the drop is not five probes converting
-  # to the helper. It is #1502: the count included five probes whose ONLY exit was the
-  # argument-refusal door, so their failing verdict fell off the end of main at 0 while
-  # this row called them stylistically different. Those five are fixed and the check no
-  # longer reads a refusal as a verdict code. The comment carries the history because a
-  # number that halved for two different reasons is a number a reader will otherwise
-  # reconstruct wrongly.
+  # It read 11, then 10, and it reads 3 now — and the drop is not eight probes
+  # converting to the helper. #1502 (5a1e830 -> 3ef74fa) removed five probes whose
+  # only exit was the argument-refusal door, and #1605 (d2e7877) pinned the three
+  # declared non-convertible exits (`CensusBlocks`, `KnownFixture`, `NeutralDiff`) with
+  # `LEAVE_BY_HAND` and `undeclared=0`. Measurement (#1658): 0 unrelated units edited
+  # `by_hand=3` in the last month (0 since d2e7877; 1 unrelated unit, 0c9d720, moved
+  # 11 -> 10 before #1605 closed the convertible queue), so `by_hand=3` stays exact.
   judge LeaveContract 'VERDICT EVERY_JUDGED_PROBE_HAS_A_CODE no_code=0 by_hand=3 undeclared=0'
   # THE READER'S OWN CASES (#1531). This check spent its whole life reading probe
   # sources with no way to be watched misreading one, and the misreading it was
@@ -416,7 +416,10 @@ table() {
   # directory over, advice.sh asks that six ways. Twenty flags are parsed by a probe
   # and named by no row; the verdict pins the READ and carries the count beside it,
   # because twenty row edits is twenty judgements about what each row should say
-  # (#1207, #1095 -> #1311).
+  # (#1207, #1095 -> #1311). Measurement (#1658): 0 unrelated units edited
+  # `undocumented=20` in the last month (0 since 9cbfbfd), and 0 edited `row_no_counter=`
+  # (still unpinned in `CATALOG_FLAGS_CENSUS` beside pinned `no_counter_phantom=0` since
+  # #1636 / 3dfccca), so both stay as-is.
   judge CatalogFlags 'VERDICT CATALOG_FLAGS_COUNTED undocumented=20 no_counter_phantom=0 checked_none=0'
   # The reading's own cases (#1576). This probe reads fifty-five sources with a rule
   # that has a KNOWN false positive — a greedy read collects the flags DocLint hands
