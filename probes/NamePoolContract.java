@@ -6,6 +6,7 @@ public final class NamePoolContract {
     public static void main(String[] args) {
         checkPoolSizes();
         checkFirstNamesImmutable();
+        checkFamilyNamesImmutable();
         System.out.println("PASS NamePoolContract");
     }
 
@@ -27,5 +28,16 @@ public final class NamePoolContract {
             rejected = true;
         }
         if (!rejected) throw new AssertionError("firstNames must be immutable");
+    }
+
+    private static void checkFamilyNamesImmutable() {
+        List<String> family = NamePool.familyNames();
+        boolean rejected = false;
+        try {
+            family.add("Extra");
+        } catch (UnsupportedOperationException expected) {
+            rejected = true;
+        }
+        if (!rejected) throw new AssertionError("familyNames must be immutable");
     }
 }
