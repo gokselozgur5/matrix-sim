@@ -4,6 +4,7 @@ public final class GeoBounds {
     public static void main(String[] args) {
         checkDistSq();
         checkWithin();
+        checkChebyshev();
         System.out.println("PASS GeoBounds");
     }
 
@@ -21,6 +22,12 @@ public final class GeoBounds {
         assertTrue(!Geo.within(0, 0, 0, 0, -1), "negative radius");
         assertTrue(Geo.withinSq(0, 0, 3, 4, 25L), "exact squared radius");
         assertTrue(!Geo.withinSq(0, 0, 0, 0, -1L), "negative squared radius");
+    }
+
+    private static void checkChebyshev() {
+        assertEq(7L, Geo.chebyshevCm(1, 2, 8, 5), "chebyshev max axis");
+        assertEq(7L, Geo.chebyshevCm(8, 5, 1, 2), "chebyshev symmetry");
+        assertEq(Integer.MAX_VALUE, Geo.chebyshevCm(Integer.MIN_VALUE, 0, Integer.MAX_VALUE, 0), "chebyshev clamp");
     }
 
     private static void assertTrue(boolean cond, String label) {
