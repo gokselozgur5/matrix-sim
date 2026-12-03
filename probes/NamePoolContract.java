@@ -11,6 +11,7 @@ public final class NamePoolContract {
         checkNonBlankEntries();
         checkTailAnchors();
         checkDeterminismAcrossCalls();
+        checkNoCrossPoolOverlap();
         System.out.println("PASS NamePoolContract");
     }
 
@@ -88,6 +89,15 @@ public final class NamePoolContract {
         }
         if (!NamePool.familyNames().equals(NamePool.familyNames())) {
             throw new AssertionError("familyNames must be deterministic across calls");
+        }
+    }
+
+    private static void checkNoCrossPoolOverlap() {
+        HashSet<String> first = new HashSet<>(NamePool.firstNames());
+        for (String family : NamePool.familyNames()) {
+            if (first.contains(family)) {
+                throw new AssertionError("unexpected overlap between first and family names: " + family);
+            }
         }
     }
 }
