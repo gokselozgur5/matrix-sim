@@ -9,6 +9,7 @@ public final class GeoContract {
         checkChebyshevClamping();
         checkZeroRadiusWithin();
         checkWithinSqNegativeAndBoundary();
+        checkSymmetry();
         System.out.println("PASS GeoContract");
     }
 
@@ -62,6 +63,15 @@ public final class GeoContract {
         }
         if (Geo.withinSq(0, 0, 3, 4, 24L)) {
             throw new AssertionError("below squared distance must be false");
+        }
+    }
+
+    private static void checkSymmetry() {
+        if (Geo.distSqCm(12, -34, -56, 78) != Geo.distSqCm(-56, 78, 12, -34)) {
+            throw new AssertionError("distSqCm must be symmetric");
+        }
+        if (Geo.chebyshevCm(12, -34, -56, 78) != Geo.chebyshevCm(-56, 78, 12, -34)) {
+            throw new AssertionError("chebyshevCm must be symmetric");
         }
     }
 }
