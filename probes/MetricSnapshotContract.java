@@ -3,6 +3,7 @@ import matrix.core.MetricSnapshot;
 public final class MetricSnapshotContract {
     public static void main(String[] args) {
         checkFormat();
+        checkNanInfectedRejected();
         System.out.println("PASS MetricSnapshotContract");
     }
 
@@ -12,5 +13,15 @@ public final class MetricSnapshotContract {
         if (!expected.equals(snap.format())) {
             throw new AssertionError("unexpected format: " + snap.format());
         }
+    }
+
+    private static void checkNanInfectedRejected() {
+        boolean rejected = false;
+        try {
+            new MetricSnapshot(1L, 0, 0, 0, 0, Double.NaN, 0.0, 0L);
+        } catch (IllegalArgumentException expected) {
+            rejected = true;
+        }
+        if (!rejected) throw new AssertionError("NaN infectedFraction must be rejected");
     }
 }
