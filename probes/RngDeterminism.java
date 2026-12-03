@@ -6,6 +6,7 @@ public final class RngDeterminism {
     public static void main(String[] args) {
         checkReplay();
         checkNextLong();
+        checkShuffleAndChance();
         System.out.println("PASS RngDeterminism");
     }
 
@@ -33,5 +34,15 @@ public final class RngDeterminism {
         } catch (IllegalArgumentException expected) {
             // expected
         }
+    }
+
+    private static void checkShuffleAndChance() {
+        List<Integer> xs = Arrays.asList(1, 2, 3, 4, 5);
+        List<Integer> ys = Arrays.asList(1, 2, 3, 4, 5);
+        new Rng(7L).shuffle(xs);
+        new Rng(7L).shuffle(ys);
+        if (!xs.equals(ys)) throw new AssertionError("shuffle replay diverged");
+        Rng r = new Rng(7L);
+        if (r.chance(0.0) || !r.chance(1.0)) throw new AssertionError("chance edge failed");
     }
 }
