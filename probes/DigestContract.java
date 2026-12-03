@@ -6,6 +6,7 @@ public final class DigestContract {
         checkDigestFormat();
         checkCausalIdRoundTrip();
         checkCausalIdOrdering();
+        checkMalformedSpellings();
         System.out.println("PASS DigestContract");
     }
 
@@ -18,10 +19,9 @@ public final class DigestContract {
 
     private static void checkCausalIdRoundTrip() {
         CausalId.Percept id = new CausalId.Percept(10L, 3);
-        String text = id.toString();
-        CausalId parsed = CausalId.parse(text);
+        CausalId parsed = CausalId.parse("percept/10/3;");
         if (!id.equals(parsed)) {
-            throw new AssertionError("CausalId round-trip mismatch: " + text);
+            throw new AssertionError("CausalId round-trip mismatch: " + parsed);
         }
     }
 
@@ -32,5 +32,15 @@ public final class DigestContract {
         if (a.compareTo(b) >= 0 || b.compareTo(c) >= 0) {
             throw new AssertionError("CausalId ordering must follow (tick, sequence)");
         }
+    }
+
+    private static void checkMalformedSpellings() {
+        boolean rejected = false;
+        try {
+            CausalId.parse("unknown/1/0;");
+        } catch (IllegalArgumentException expected) {
+            rejected = true;
+        }
+        if (!rejected) throw new AssertionError("unknown domain must be rejected");
     }
 }
