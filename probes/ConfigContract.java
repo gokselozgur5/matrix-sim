@@ -3,7 +3,20 @@ import matrix.core.Config;
 public final class ConfigContract {
     public static void main(String[] args) {
         checkWorldAndContactConstants();
+        checkPopulationAndSpeedInvariants();
         System.out.println("PASS ConfigContract");
+    }
+
+    private static void checkPopulationAndSpeedInvariants() {
+        if (Config.BLUE_START <= 0 || Config.RED_START <= 0 || Config.AGENT_START <= 0) {
+            throw new AssertionError("starting counts must be positive");
+        }
+        if (Config.BLUE_SPEED_CM >= Config.RED_SPEED_CM || Config.RED_SPEED_CM >= Config.AGENT_SPEED_CM) {
+            throw new AssertionError("speed hierarchy must hold: BLUE < RED < AGENT");
+        }
+        if (Config.ONE_SPEED_CM < Config.AGENT_SPEED_CM) {
+            throw new AssertionError("ONE_SPEED_CM must be at least AGENT_SPEED_CM");
+        }
     }
 
     private static void checkWorldAndContactConstants() {
