@@ -3,6 +3,7 @@ import matrix.core.Scheduler;
 public final class SchedulerCadence {
     public static void main(String[] args) {
         checkAlwaysDue();
+        checkPhaseSpread();
         System.out.println("PASS SchedulerCadence");
     }
 
@@ -12,5 +13,14 @@ public final class SchedulerCadence {
                 throw new AssertionError("period <= 1 must always be due");
             }
         }
+    }
+
+    private static void checkPhaseSpread() {
+        int period = 4;
+        int dueOnTick0 = 0;
+        for (int id = 0; id < period; id++) {
+            if (Scheduler.due(0L, period, id)) dueOnTick0++;
+        }
+        if (dueOnTick0 != 1) throw new AssertionError("expected exactly 1 due on tick 0, got " + dueOnTick0);
     }
 }
