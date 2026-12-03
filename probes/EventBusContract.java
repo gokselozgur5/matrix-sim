@@ -9,6 +9,7 @@ public final class EventBusContract {
         checkDispatchOrder();
         checkSealingAfterPublish();
         checkReentrancyRejection();
+        checkNullListenerRejected();
         System.out.println("PASS EventBusContract");
     }
 
@@ -44,5 +45,15 @@ public final class EventBusContract {
             // expected
         }
         new EventBus().publish((Event) null);
+    }
+
+    private static void checkNullListenerRejected() {
+        EventBus bus = new EventBus();
+        try {
+            bus.subscribe(null);
+            throw new AssertionError("expected NullPointerException for null listener");
+        } catch (NullPointerException expected) {
+            // expected
+        }
     }
 }
