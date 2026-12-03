@@ -5,6 +5,7 @@ import matrix.core.Rng;
 public final class RngDeterminism {
     public static void main(String[] args) {
         checkReplay();
+        checkNextLong();
         System.out.println("PASS RngDeterminism");
     }
 
@@ -17,5 +18,20 @@ public final class RngDeterminism {
             if (a.nextInt(10, 20) != b.nextInt(10, 20)) throw new AssertionError("range replay diverged");
         }
         if (a.draws() != 32L || b.draws() != 32L) throw new AssertionError("draw count mismatch");
+    }
+
+    private static void checkNextLong() {
+        Rng r = new Rng(99L);
+        long pow2 = r.nextLong(16L);
+        long nonPow2 = r.nextLong(17L);
+        if (pow2 < 0 || pow2 >= 16L || nonPow2 < 0 || nonPow2 >= 17L) {
+            throw new AssertionError("nextLong out of range");
+        }
+        try {
+            r.nextLong(0L);
+            throw new AssertionError("expected IllegalArgumentException for zero bound");
+        } catch (IllegalArgumentException expected) {
+            // expected
+        }
     }
 }
