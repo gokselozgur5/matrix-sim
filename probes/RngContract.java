@@ -4,6 +4,7 @@ public final class RngContract {
     public static void main(String[] args) {
         checkSeedAndDraws();
         checkIntRangeAndPowerOfTwoLong();
+        checkInvalidAndRejectionLong();
         System.out.println("PASS RngContract");
     }
 
@@ -23,6 +24,21 @@ public final class RngContract {
             if (v < 5 || v >= 10) throw new AssertionError("out of range: " + v);
             long l = rng.nextLong(16L);
             if (l < 0L || l >= 16L) throw new AssertionError("out of pow2 range: " + l);
+        }
+    }
+
+    private static void checkInvalidAndRejectionLong() {
+        Rng rng = new Rng(7L);
+        boolean rejected = false;
+        try {
+            rng.nextLong(0L);
+        } catch (IllegalArgumentException expected) {
+            rejected = true;
+        }
+        if (!rejected) throw new AssertionError("expected IllegalArgumentException for bound <= 0");
+        for (int i = 0; i < 32; i++) {
+            long v = rng.nextLong(13L);
+            if (v < 0L || v >= 13L) throw new AssertionError("out of rejection range: " + v);
         }
     }
 }
