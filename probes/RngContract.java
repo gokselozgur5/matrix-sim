@@ -3,6 +3,7 @@ import matrix.core.Rng;
 public final class RngContract {
     public static void main(String[] args) {
         checkSeedAndDraws();
+        checkIntRangeAndPowerOfTwoLong();
         System.out.println("PASS RngContract");
     }
 
@@ -13,5 +14,15 @@ public final class RngContract {
         rng.chance(0.5);
         rng.nextInt(10);
         if (rng.draws() != 2L) throw new AssertionError("expected 2 draws, got " + rng.draws());
+    }
+
+    private static void checkIntRangeAndPowerOfTwoLong() {
+        Rng rng = new Rng(99L);
+        for (int i = 0; i < 64; i++) {
+            int v = rng.nextInt(5, 10);
+            if (v < 5 || v >= 10) throw new AssertionError("out of range: " + v);
+            long l = rng.nextLong(16L);
+            if (l < 0L || l >= 16L) throw new AssertionError("out of pow2 range: " + l);
+        }
     }
 }
