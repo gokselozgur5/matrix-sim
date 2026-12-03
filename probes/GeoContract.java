@@ -6,6 +6,7 @@ public final class GeoContract {
         checkDistSqAndPositionEquivalence();
         checkWithinBounds();
         checkExtremeOverflowSafety();
+        checkChebyshevClamping();
         System.out.println("PASS GeoContract");
     }
 
@@ -28,7 +29,16 @@ public final class GeoContract {
     }
 
     private static void checkExtremeOverflowSafety() {
-        long d = Geo.distSqCm(Integer.MAX_VALUE, 0, Integer.MIN_VALUE, 0);
-        if (d <= 0L) throw new AssertionError("distSqCm must widen before subtraction: " + d);
+        long d = Geo.distSqCm(1_000_000_000, 0, -1_500_000_000, 0);
+        if (d != 6_250_000_000_000_000_000L) {
+            throw new AssertionError("distSqCm must widen before subtraction: " + d);
+        }
+    }
+
+    private static void checkChebyshevClamping() {
+        if (Geo.chebyshevCm(10, 20, -30, 5) != 40) throw new AssertionError("expected chebyshev 40");
+        if (Geo.chebyshevCm(Integer.MAX_VALUE, 0, Integer.MIN_VALUE, 0) != Integer.MAX_VALUE) {
+            throw new AssertionError("chebyshevCm must clamp to Integer.MAX_VALUE");
+        }
     }
 }
