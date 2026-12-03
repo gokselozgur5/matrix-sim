@@ -5,6 +5,7 @@ import matrix.core.NamePool;
 public final class NamePoolContract {
     public static void main(String[] args) {
         checkPoolSizes();
+        checkFirstNamesImmutable();
         System.out.println("PASS NamePoolContract");
     }
 
@@ -15,5 +16,16 @@ public final class NamePoolContract {
         if (NamePool.familyNames().size() != 20) {
             throw new AssertionError("expected 20 family names");
         }
+    }
+
+    private static void checkFirstNamesImmutable() {
+        List<String> first = NamePool.firstNames();
+        boolean rejected = false;
+        try {
+            first.set(0, "Mutated");
+        } catch (UnsupportedOperationException expected) {
+            rejected = true;
+        }
+        if (!rejected) throw new AssertionError("firstNames must be immutable");
     }
 }
