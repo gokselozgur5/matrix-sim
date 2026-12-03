@@ -4,6 +4,7 @@ public final class MetricSnapshotContract {
     public static void main(String[] args) {
         checkFormat();
         checkNanInfectedRejected();
+        checkInfiniteAnomalyRejected();
         System.out.println("PASS MetricSnapshotContract");
     }
 
@@ -23,5 +24,15 @@ public final class MetricSnapshotContract {
             rejected = true;
         }
         if (!rejected) throw new AssertionError("NaN infectedFraction must be rejected");
+    }
+
+    private static void checkInfiniteAnomalyRejected() {
+        boolean rejected = false;
+        try {
+            new MetricSnapshot(1L, 0, 0, 0, 0, 0.0, Double.POSITIVE_INFINITY, 0L);
+        } catch (IllegalArgumentException expected) {
+            rejected = true;
+        }
+        if (!rejected) throw new AssertionError("infinite anomaly must be rejected");
     }
 }
