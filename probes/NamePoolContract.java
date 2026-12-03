@@ -10,6 +10,7 @@ public final class NamePoolContract {
         checkDistinctnessAndAnchors();
         checkNonBlankEntries();
         checkTailAnchors();
+        checkDeterminismAcrossCalls();
         System.out.println("PASS NamePoolContract");
     }
 
@@ -78,6 +79,15 @@ public final class NamePoolContract {
         }
         if (!"Adeyemi".equals(NamePool.familyNames().get(19))) {
             throw new AssertionError("expected Adeyemi at index 19");
+        }
+    }
+
+    private static void checkDeterminismAcrossCalls() {
+        if (!NamePool.firstNames().equals(NamePool.firstNames())) {
+            throw new AssertionError("firstNames must be deterministic across calls");
+        }
+        if (!NamePool.familyNames().equals(NamePool.familyNames())) {
+            throw new AssertionError("familyNames must be deterministic across calls");
         }
     }
 }
