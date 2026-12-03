@@ -4,7 +4,17 @@ public final class ChronosLineContract {
     public static void main(String[] args) {
         checkCommandDelay();
         checkCommandAddressingConstant();
+        checkWhitespaceSeparatedCommandDelay();
         System.out.println("PASS ChronosLineContract");
+    }
+
+    private static void checkWhitespaceSeparatedCommandDelay() {
+        if (ChronosLine.commandDelay("sink") != 1) {
+            throw new AssertionError("bare sink command must have delay 1");
+        }
+        if (ChronosLine.commandDelay("sink\t42") != 1) {
+            throw new AssertionError("tab-separated sink command must have delay 1");
+        }
     }
 
     private static void checkCommandAddressingConstant() {
