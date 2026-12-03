@@ -4,6 +4,7 @@ import java.io.OutputStream;
 import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Locale;
+import java.util.Objects;
 
 /**
  * Append-only sink: the narrative, one line per event.
@@ -16,10 +17,12 @@ public final class EventLog {
     private final PrintStream out;
 
     public EventLog(OutputStream sink) {
+        Objects.requireNonNull(sink, "sink");
         this.out = new PrintStream(sink, true, StandardCharsets.UTF_8);
     }
 
     public void onEvent(Event e) {
+        Objects.requireNonNull(e, "event");
         out.print(String.format(Locale.ROOT, "[%06d] %-5s %s\n", e.tick(), e.sev(), e.msg()));
     }
 }
