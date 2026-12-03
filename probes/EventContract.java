@@ -5,7 +5,15 @@ public final class EventContract {
     public static void main(String[] args) {
         checkNewlineNormalization();
         checkCarriageReturnNormalization();
+        checkTickAndSeverityPreservation();
         System.out.println("PASS EventContract");
+    }
+
+    private static void checkTickAndSeverityPreservation() {
+        Event e = new Event(42L, Severity.ERROR, "fatal");
+        if (e.tick() != 42L || e.sev() != Severity.ERROR || !"fatal".equals(e.msg())) {
+            throw new AssertionError("event fields not preserved");
+        }
     }
 
     private static void checkCarriageReturnNormalization() {
