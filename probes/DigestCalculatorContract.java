@@ -4,6 +4,7 @@ public final class DigestCalculatorContract {
     public static void main(String[] args) {
         checkEmptySha256AndHexFormat();
         checkDeterministicPrimitiveFraming();
+        checkResetAfterFinishHex();
         System.out.println("PASS DigestCalculatorContract");
     }
 
@@ -27,6 +28,17 @@ public final class DigestCalculatorContract {
         b.putLong(999L);
         if (!a.finishHex().equals(b.finishHex())) {
             throw new AssertionError("identical frame sequences must produce identical digests");
+        }
+    }
+
+    private static void checkResetAfterFinishHex() {
+        DigestCalculator calc = new DigestCalculator();
+        calc.putInt(7);
+        String first = calc.finishHex();
+        calc.putInt(7);
+        String second = calc.finishHex();
+        if (!first.equals(second)) {
+            throw new AssertionError("finishHex must reset digest state for next link");
         }
     }
 }
