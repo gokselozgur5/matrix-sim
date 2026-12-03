@@ -4,6 +4,7 @@ import matrix.core.Config;
 public final class AnomalyLedgerContract {
     public static void main(String[] args) {
         checkAccrueAndBalance();
+        checkOverflowThreshold();
         System.out.println("PASS AnomalyLedgerContract");
     }
 
@@ -16,6 +17,18 @@ public final class AnomalyLedgerContract {
         ledger.accrue(27L);
         if (ledger.balance() != 42L) {
             throw new AssertionError("expected balance 42, got " + ledger.balance());
+        }
+    }
+
+    private static void checkOverflowThreshold() {
+        AnomalyLedger ledger = new AnomalyLedger();
+        ledger.accrue(Config.LEDGER_BOUND - 1L);
+        if (ledger.overflowed()) {
+            throw new AssertionError("ledger must not overflow below LEDGER_BOUND");
+        }
+        ledger.accrue(1L);
+        if (!ledger.overflowed()) {
+            throw new AssertionError("ledger must overflow at LEDGER_BOUND");
         }
     }
 }
