@@ -9,6 +9,7 @@ public final class NamePoolContract {
         checkFamilyNamesImmutable();
         checkDistinctnessAndAnchors();
         checkNonBlankEntries();
+        checkTailAnchors();
         System.out.println("PASS NamePoolContract");
     }
 
@@ -68,6 +69,15 @@ public final class NamePoolContract {
             if (name == null || name.isBlank()) {
                 throw new AssertionError("familyNames must not contain blank entries");
             }
+        }
+    }
+
+    private static void checkTailAnchors() {
+        if (!"Noor".equals(NamePool.firstNames().get(19))) {
+            throw new AssertionError("expected Noor at index 19");
+        }
+        if (!"Adeyemi".equals(NamePool.familyNames().get(19))) {
+            throw new AssertionError("expected Adeyemi at index 19");
         }
     }
 }
