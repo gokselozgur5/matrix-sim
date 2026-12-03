@@ -4,7 +4,18 @@ import matrix.core.Severity;
 public final class EventContract {
     public static void main(String[] args) {
         checkNewlineNormalization();
+        checkCarriageReturnNormalization();
         System.out.println("PASS EventContract");
+    }
+
+    private static void checkCarriageReturnNormalization() {
+        Event e = new Event(20L, Severity.WARN, "a\r\nb\rc");
+        if (e.msg().contains("\r") || e.msg().contains("\n")) {
+            throw new AssertionError("event message must strip CR and LF");
+        }
+        if (!"a  b c".equals(e.msg())) {
+            throw new AssertionError("unexpected CR/LF normalization: " + e.msg());
+        }
     }
 
     private static void checkNewlineNormalization() {
