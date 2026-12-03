@@ -11,6 +11,7 @@ public final class EventBusContract {
         checkReentrancyRejection();
         checkNullListenerRejected();
         checkPublishingRecoversAfterException();
+        checkMultiplePublishesDeliverInOrder();
         System.out.println("PASS EventBusContract");
     }
 
@@ -78,6 +79,18 @@ public final class EventBusContract {
         bus.publish((Event) null);
         if (delivered[0] != 1) {
             throw new AssertionError("expected publish to recover after exception");
+        }
+    }
+
+    private static void checkMultiplePublishesDeliverInOrder() {
+        EventBus bus = new EventBus();
+        List<String> log = new ArrayList<>();
+        bus.subscribe(e -> log.add("A"));
+        bus.subscribe(e -> log.add("B"));
+        bus.publish((Event) null);
+        bus.publish((Event) null);
+        if (!log.equals(Arrays.asList("A", "B", "A", "B"))) {
+            throw new AssertionError("unexpected multi-publish order: " + log);
         }
     }
 }
