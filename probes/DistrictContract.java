@@ -4,7 +4,21 @@ public final class DistrictContract {
     public static void main(String[] args) {
         checkAxisBoundsValidation();
         checkValidBoundaryConstruction();
+        checkGlitchBoundsAndIdentityFields();
         System.out.println("PASS DistrictContract");
+    }
+
+    private static void checkGlitchBoundsAndIdentityFields() {
+        try {
+            new District(2, "Z2", "BadGlitch", 100, 100, -5);
+            throw new AssertionError("negative glitch must throw");
+        } catch (IllegalArgumentException expected) {
+            // expected
+        }
+        District d = new District(3, "Z3", "SectorThree", 120, 340, 560);
+        if (d.index() != 3 || !"Z3".equals(d.zoneName()) || !"SectorThree".equals(d.name())) {
+            throw new AssertionError("district identity fields not preserved");
+        }
     }
 
     private static void checkValidBoundaryConstruction() {
