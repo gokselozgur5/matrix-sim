@@ -3,7 +3,18 @@ import matrix.causal.IntentPacketCodec;
 public final class IntentPacketCodecContract {
     public static void main(String[] args) {
         checkOversizedFrameRejected();
+        checkUnknownFrameMagicRejected();
         System.out.println("PASS IntentPacketCodecContract");
+    }
+
+    private static void checkUnknownFrameMagicRejected() {
+        byte[] badMagic = new byte[] { 0x00, 0x00, 0x00, 0x00 };
+        try {
+            IntentPacketCodec.decode(badMagic);
+            throw new AssertionError("unknown frame magic must be rejected");
+        } catch (IllegalArgumentException expected) {
+            // expected
+        }
     }
 
     private static void checkOversizedFrameRejected() {
