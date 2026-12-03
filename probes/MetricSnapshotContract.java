@@ -5,6 +5,7 @@ public final class MetricSnapshotContract {
         checkFormat();
         checkNanInfectedRejected();
         checkInfiniteAnomalyRejected();
+        checkSelfsubTrailingColumn();
         System.out.println("PASS MetricSnapshotContract");
     }
 
@@ -34,5 +35,12 @@ public final class MetricSnapshotContract {
             rejected = true;
         }
         if (!rejected) throw new AssertionError("infinite anomaly must be rejected");
+    }
+
+    private static void checkSelfsubTrailingColumn() {
+        MetricSnapshot snap = new MetricSnapshot(99L, 1, 2, 3, 6, 0.5, 1.0, 42L);
+        if (!snap.format().endsWith(" selfsub=42")) {
+            throw new AssertionError("selfsub must be trailing column: " + snap.format());
+        }
     }
 }
