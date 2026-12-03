@@ -7,6 +7,7 @@ public final class GeoContract {
         checkWithinBounds();
         checkExtremeOverflowSafety();
         checkChebyshevClamping();
+        checkZeroRadiusWithin();
         System.out.println("PASS GeoContract");
     }
 
@@ -39,6 +40,15 @@ public final class GeoContract {
         if (Geo.chebyshevCm(10, 20, -30, 5) != 40) throw new AssertionError("expected chebyshev 40");
         if (Geo.chebyshevCm(Integer.MAX_VALUE, 0, Integer.MIN_VALUE, 0) != Integer.MAX_VALUE) {
             throw new AssertionError("chebyshevCm must clamp to Integer.MAX_VALUE");
+        }
+    }
+
+    private static void checkZeroRadiusWithin() {
+        if (!Geo.within(7, -3, 7, -3, 0)) {
+            throw new AssertionError("zero radius must include identical point");
+        }
+        if (Geo.within(7, -3, 8, -3, 0)) {
+            throw new AssertionError("zero radius must exclude distinct point");
         }
     }
 }
