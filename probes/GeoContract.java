@@ -8,6 +8,7 @@ public final class GeoContract {
         checkExtremeOverflowSafety();
         checkChebyshevClamping();
         checkZeroRadiusWithin();
+        checkWithinSqNegativeAndBoundary();
         System.out.println("PASS GeoContract");
     }
 
@@ -49,6 +50,18 @@ public final class GeoContract {
         }
         if (Geo.within(7, -3, 8, -3, 0)) {
             throw new AssertionError("zero radius must exclude distinct point");
+        }
+    }
+
+    private static void checkWithinSqNegativeAndBoundary() {
+        if (Geo.withinSq(0, 0, 0, 0, -1L)) {
+            throw new AssertionError("negative squared radius must be false");
+        }
+        if (!Geo.withinSq(0, 0, 3, 4, 25L)) {
+            throw new AssertionError("exact squared radius must be true");
+        }
+        if (Geo.withinSq(0, 0, 3, 4, 24L)) {
+            throw new AssertionError("below squared distance must be false");
         }
     }
 }
