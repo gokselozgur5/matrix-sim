@@ -4,7 +4,16 @@ public final class CausalIdContract {
     public static void main(String[] args) {
         checkCanonicalRoundtrip();
         checkUnknownAndNullRejection();
+        checkCrossDomainInequality();
         System.out.println("PASS CausalIdContract");
+    }
+
+    private static void checkCrossDomainInequality() {
+        CausalId intent = CausalId.parse("intent/5/0;");
+        CausalId commit = CausalId.parse("commit/5/0;");
+        if (intent.equals(commit)) {
+            throw new AssertionError("different causal domains must not be equal");
+        }
     }
 
     private static void checkUnknownAndNullRejection() {
