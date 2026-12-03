@@ -3,7 +3,23 @@ import matrix.causal.CausalId;
 public final class CausalIdContract {
     public static void main(String[] args) {
         checkCanonicalRoundtrip();
+        checkUnknownAndNullRejection();
         System.out.println("PASS CausalIdContract");
+    }
+
+    private static void checkUnknownAndNullRejection() {
+        try {
+            CausalId.parse(null);
+            throw new AssertionError("null causal id must throw");
+        } catch (IllegalArgumentException expected) {
+            // expected
+        }
+        try {
+            CausalId.parse("unknown/1/0;");
+            throw new AssertionError("unknown domain must throw");
+        } catch (IllegalArgumentException expected) {
+            // expected
+        }
     }
 
     private static void checkCanonicalRoundtrip() {
