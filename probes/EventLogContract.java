@@ -7,6 +7,7 @@ import matrix.core.Severity;
 public final class EventLogContract {
     public static void main(String[] args) {
         checkCanonicalFormatAndUtf8();
+        checkNullRejections();
         System.out.println("PASS EventLogContract");
     }
 
@@ -18,6 +19,22 @@ public final class EventLogContract {
         String expected = "[000007] INFO  boot αβγ\n";
         if (!expected.equals(out)) {
             throw new AssertionError("unexpected output: " + out);
+        }
+    }
+
+    private static void checkNullRejections() {
+        try {
+            new EventLog(null);
+            throw new AssertionError("expected NullPointerException for null sink");
+        } catch (NullPointerException expected) {
+            // expected
+        }
+        EventLog log = new EventLog(new ByteArrayOutputStream());
+        try {
+            log.onEvent(null);
+            throw new AssertionError("expected NullPointerException for null event");
+        } catch (NullPointerException expected) {
+            // expected
         }
     }
 }
