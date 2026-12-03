@@ -8,6 +8,7 @@ public final class NamePoolContract {
         checkFirstNamesImmutable();
         checkFamilyNamesImmutable();
         checkDistinctnessAndAnchors();
+        checkNonBlankEntries();
         System.out.println("PASS NamePoolContract");
     }
 
@@ -54,6 +55,19 @@ public final class NamePoolContract {
         }
         if (!"Anderson".equals(NamePool.familyNames().get(0))) {
             throw new AssertionError("expected Anderson at index 0");
+        }
+    }
+
+    private static void checkNonBlankEntries() {
+        for (String name : NamePool.firstNames()) {
+            if (name == null || name.isBlank()) {
+                throw new AssertionError("firstNames must not contain blank entries");
+            }
+        }
+        for (String name : NamePool.familyNames()) {
+            if (name == null || name.isBlank()) {
+                throw new AssertionError("familyNames must not contain blank entries");
+            }
         }
     }
 }
