@@ -5,6 +5,7 @@ public final class AnomalyLedgerContract {
     public static void main(String[] args) {
         checkAccrueAndBalance();
         checkOverflowThreshold();
+        checkResetClearsBalance();
         System.out.println("PASS AnomalyLedgerContract");
     }
 
@@ -29,6 +30,15 @@ public final class AnomalyLedgerContract {
         ledger.accrue(1L);
         if (!ledger.overflowed()) {
             throw new AssertionError("ledger must overflow at LEDGER_BOUND");
+        }
+    }
+
+    private static void checkResetClearsBalance() {
+        AnomalyLedger ledger = new AnomalyLedger();
+        ledger.accrue(Config.LEDGER_BOUND + 50L);
+        ledger.reset();
+        if (ledger.balance() != 0L || ledger.overflowed()) {
+            throw new AssertionError("reset must clear balance and overflow state");
         }
     }
 }
