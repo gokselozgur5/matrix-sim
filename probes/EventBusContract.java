@@ -8,6 +8,7 @@ public final class EventBusContract {
     public static void main(String[] args) {
         checkDispatchOrder();
         checkSealingAfterPublish();
+        checkReentrancyRejection();
         System.out.println("PASS EventBusContract");
     }
 
@@ -31,5 +32,17 @@ public final class EventBusContract {
         } catch (IllegalStateException expected) {
             // expected
         }
+    }
+
+    private static void checkReentrancyRejection() {
+        EventBus bus = new EventBus();
+        bus.subscribe(e -> bus.publish(e));
+        try {
+            bus.publish((Event) null);
+            throw new AssertionError("expected IllegalStateException on reentrant publish");
+        } catch (IllegalStateException expected) {
+            // expected
+        }
+        new EventBus().publish((Event) null);
     }
 }
