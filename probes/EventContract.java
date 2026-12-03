@@ -10,14 +10,14 @@ public final class EventContract {
     }
 
     private static void checkTickAndSeverityPreservation() {
-        Event e = new Event(42L, Severity.ERROR, "fatal");
-        if (e.tick() != 42L || e.sev() != Severity.ERROR || !"fatal".equals(e.msg())) {
+        Event e = new Event(42L, Severity.BAD, "fatal");
+        if (e.tick() != 42L || e.sev() != Severity.BAD || !"fatal".equals(e.msg())) {
             throw new AssertionError("event fields not preserved");
         }
     }
 
     private static void checkCarriageReturnNormalization() {
-        Event e = new Event(20L, Severity.WARN, "a\r\nb\rc");
+        Event e = new Event(20L, Severity.SYS, "a\r\nb\rc");
         if (e.msg().contains("\r") || e.msg().contains("\n")) {
             throw new AssertionError("event message must strip CR and LF");
         }
@@ -27,7 +27,7 @@ public final class EventContract {
     }
 
     private static void checkNewlineNormalization() {
-        Event e = new Event(10L, Severity.INFO, "line1\nline2\nline3");
+        Event e = new Event(10L, Severity.TRACE, "line1\nline2\nline3");
         if (e.msg().contains("\n")) {
             throw new AssertionError("event message must not contain newlines");
         }
