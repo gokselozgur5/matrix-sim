@@ -10,6 +10,7 @@ public final class EventBusContract {
         checkSealingAfterPublish();
         checkReentrancyRejection();
         checkNullListenerRejected();
+        checkPublishingRecoversAfterException();
         System.out.println("PASS EventBusContract");
     }
 
@@ -54,6 +55,29 @@ public final class EventBusContract {
             throw new AssertionError("expected NullPointerException for null listener");
         } catch (NullPointerException expected) {
             // expected
+        }
+    }
+
+    private static void checkPublishingRecoversAfterException() {
+        EventBus bus = new EventBus();
+        boolean[] throwNext = {true};
+        int[] delivered = {0};
+        bus.subscribe(e -> {
+            if (throwNext[0]) {
+                throw new RuntimeException("boom");
+            }
+            delivered[0]++;
+        });
+        try {
+            bus.publish((Event) null);
+            throw new AssertionError("expected RuntimeException");
+        } catch (RuntimeException expected) {
+            // expected
+        }
+        throwNext[0] = false;
+        bus.publish((Event) null);
+        if (delivered[0] != 1) {
+            throw new AssertionError("expected publish to recover after exception");
         }
     }
 }
