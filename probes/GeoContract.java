@@ -4,6 +4,7 @@ import matrix.core.Position;
 public final class GeoContract {
     public static void main(String[] args) {
         checkDistSqAndPositionEquivalence();
+        checkWithinBounds();
         System.out.println("PASS GeoContract");
     }
 
@@ -17,5 +18,11 @@ public final class GeoContract {
         if (a.euclidSqCm(b) != expected) {
             throw new AssertionError("Position.euclidSqCm must match Geo.distSqCm");
         }
+    }
+
+    private static void checkWithinBounds() {
+        if (Geo.within(0, 0, 0, 0, -1)) throw new AssertionError("negative radius must be false");
+        if (!Geo.within(0, 0, 3, 4, 5)) throw new AssertionError("exact boundary must be within");
+        if (Geo.within(0, 0, 3, 5, 5)) throw new AssertionError("outside radius must be false");
     }
 }
