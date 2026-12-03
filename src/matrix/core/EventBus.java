@@ -2,6 +2,7 @@ package matrix.core;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
@@ -16,6 +17,7 @@ public final class EventBus {
     private boolean publishing = false;
 
     public void subscribe(Consumer<Event> listener) {
+        Objects.requireNonNull(listener, "listener");
         if (sealed) {
             throw new IllegalStateException("EventBus is sealed: subscribe at boot, before the first publish");
         }
