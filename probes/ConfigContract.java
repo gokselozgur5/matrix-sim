@@ -4,7 +4,20 @@ public final class ConfigContract {
     public static void main(String[] args) {
         checkWorldAndContactConstants();
         checkPopulationAndSpeedInvariants();
+        checkTickCadenceAndResidueBounds();
         System.out.println("PASS ConfigContract");
+    }
+
+    private static void checkTickCadenceAndResidueBounds() {
+        if (Config.ACCRUE_EVERY_TICKS <= 0 || Config.AWAKEN_EVERY_TICKS <= 0) {
+            throw new AssertionError("tick cadences must be positive");
+        }
+        if (Config.RESIDUE_BLUE <= 0 || Config.RESIDUE_RED <= Config.RESIDUE_BLUE) {
+            throw new AssertionError("residue hierarchy must hold: 0 < BLUE < RED");
+        }
+        if (Config.KID_SPIKE_DENOM <= 0 || (Config.KID_SPIKE_DENOM & (Config.KID_SPIKE_DENOM - 1)) != 0) {
+            throw new AssertionError("KID_SPIKE_DENOM must be a positive power of two");
+        }
     }
 
     private static void checkPopulationAndSpeedInvariants() {
