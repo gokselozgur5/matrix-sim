@@ -7,6 +7,7 @@ public final class NamePoolContract {
         checkPoolSizes();
         checkFirstNamesImmutable();
         checkFamilyNamesImmutable();
+        checkDistinctnessAndAnchors();
         System.out.println("PASS NamePoolContract");
     }
 
@@ -39,5 +40,20 @@ public final class NamePoolContract {
             rejected = true;
         }
         if (!rejected) throw new AssertionError("familyNames must be immutable");
+    }
+
+    private static void checkDistinctnessAndAnchors() {
+        if (new HashSet<>(NamePool.firstNames()).size() != 20) {
+            throw new AssertionError("firstNames must contain distinct entries");
+        }
+        if (new HashSet<>(NamePool.familyNames()).size() != 20) {
+            throw new AssertionError("familyNames must contain distinct entries");
+        }
+        if (!"Thomas".equals(NamePool.firstNames().get(0))) {
+            throw new AssertionError("expected Thomas at index 0");
+        }
+        if (!"Anderson".equals(NamePool.familyNames().get(0))) {
+            throw new AssertionError("expected Anderson at index 0");
+        }
     }
 }
