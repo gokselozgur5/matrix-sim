@@ -1,3 +1,5 @@
+import java.util.ArrayList;
+import java.util.List;
 import matrix.core.Rng;
 
 public final class RngContract {
@@ -5,6 +7,7 @@ public final class RngContract {
         checkSeedAndDraws();
         checkIntRangeAndPowerOfTwoLong();
         checkInvalidAndRejectionLong();
+        checkDeterministicShuffle();
         System.out.println("PASS RngContract");
     }
 
@@ -40,5 +43,13 @@ public final class RngContract {
             long v = rng.nextLong(13L);
             if (v < 0L || v >= 13L) throw new AssertionError("out of rejection range: " + v);
         }
+    }
+
+    private static void checkDeterministicShuffle() {
+        List<Integer> a = new ArrayList<>(List.of(1, 2, 3, 4, 5, 6));
+        List<Integer> b = new ArrayList<>(List.of(1, 2, 3, 4, 5, 6));
+        new Rng(1234L).shuffle(a);
+        new Rng(1234L).shuffle(b);
+        if (!a.equals(b)) throw new AssertionError("same seed must produce identical shuffle");
     }
 }
